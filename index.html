@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merkalis Market Value Analysis</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Merkalis Brand Palette — Dark Mode (default) */
+      --bg:        #111518;
+      --bg2:       #181d21;
+      --bg3:       #1d2428;
+      --border:    #232d32;
+      --border-hi: #2e3d44;
+      --teal:      #2ab4a6;
+      --teal-dim:  #1d7d73;
+      --teal-glow: rgba(42,180,166,0.12);
+      --amber:     #c8956a;
+      --slate:     #6b94b0;
+      --text:        #9db0b8;
+      --text-dim:    #445a63;
+      --text-mid:    #6a8a95;
+      --text-bright: #ddeaee;
+    }
+
+    /* LIGHT MODE */
+    body.light {
+      --bg:        #f4f6f7;
+      --bg2:       #ffffff;
+      --bg3:       #edf0f2;
+      --border:    #d0dade;
+      --border-hi: #b0bec5;
+      --teal:      #1e9187;
+      --teal-dim:  #147068;
+      --teal-glow: rgba(30,145,135,0.08);
+      --amber:     #a8662e;
+      --slate:     #4a74a0;
+      --text:        #3a4f58;
+      --text-dim:    #8fa8b0;
+      --text-mid:    #5a7a88;
+      --text-bright: #1a2d35;
+    }
+
+    body.light .pip.on-market,
+    body.light .pip-lg.on-market      { background: #E7E38E; box-shadow: 0 0 5px rgba(244,241,187,0.5); }
+    body.light .pip.on-feasibility,
+    body.light .pip-lg.on-feasibility { background: #81BFB7; box-shadow: 0 0 5px rgba(155,193,188,0.5); }
+    body.light .pip.on-volume,
+    body.light .pip-lg.on-volume      { background: #ED6A5A; box-shadow: 0 0 5px rgba(237,106,90,0.5); }
+
+    body.light .legend-dot[style*="amber"]      { background: #E7E38E !important; }
+    body.light .legend-dot[style*="teal"]       { background: #81BFB7 !important; }
+    body.light .legend-dot[style*="slate"]      { background: #ED6A5A !important; }
+
+    body.light::before {
+      background-image:
+        linear-gradient(rgba(30,145,135,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30,145,135,0.04) 1px, transparent 1px);
+    }
+
+    /* TOP NAV */
+    .top-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 1.5rem;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .top-nav-views {
+      display: flex;
+      gap: 0.3rem;
+    }
+
+    .nav-view-btn {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      padding: 0.35rem 1rem;
+      border: 1px solid var(--border-hi);
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .nav-view-btn:hover {
+      color: var(--text);
+      border-color: var(--teal-dim);
+    }
+
+    .nav-view-btn.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    body.light .nav-view-btn.active {
+      color: #fff;
+    }
+
+    /* THEME TOGGLE */
+    .theme-toggle {
+      background: transparent;
+      border: 1px solid var(--border-hi);
+      color: var(--text-mid);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      padding: 0.4rem 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .theme-toggle .toggle-icon {
+      font-size: 0.8rem;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'IBM Plex Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Subtle grid texture — structural, not decorative */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(42,180,166,0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(42,180,166,0.018) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* HEADER */
+    header {
+      padding: 4.5rem 4rem 2.5rem;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(42,180,166,0.04) 0%, transparent 100%);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand-name {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 600;
+      font-size: 2.2rem;
+      color: var(--teal);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.3rem;
+      line-height: 1;
+    }
+
+    .header-title-block h1 {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 300;
+      font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+      color: var(--text-bright);
+      letter-spacing: 0.04em;
+      line-height: 1.2;
+    }
+
+    .header-title-block h1 strong {
+      font-weight: 600;
+    }
+
+    /* PASSWORD SCREEN */
+    #password-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      gap: 1.5rem;
+    }
+
+    .pw-brand {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 600;
+      font-size: 1.4rem;
+      color: var(--teal);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .pw-title {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+    }
+
+    .pw-box {
+      border: 1px solid var(--border-hi);
+      background: var(--bg2);
+      padding: 2rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.2rem;
+      min-width: 280px;
+    }
+
+    .pw-label {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      align-self: flex-start;
+    }
+
+    .pw-input {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text-bright);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 1.4rem;
+      letter-spacing: 0.4em;
+      padding: 0.6rem 1rem;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .pw-input:focus { border-color: var(--teal); }
+
+    .pw-input.error { border-color: #c0392b; animation: shake 0.3s ease; }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .pw-btn {
+      width: 100%;
+      background: var(--teal);
+      color: var(--bg);
+      border: none;
+      padding: 0.7rem;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .pw-btn:hover { background: #33d4c5; }
+
+    .pw-error {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.68rem;
+      color: #c0392b;
+      letter-spacing: 0.04em;
+      min-height: 1rem;
+    }
+
+    /* SORT BAR */
+    .sort-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.9rem 4rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sort-label {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.03em;
+      margin-right: 0.5rem;
+    }
+
+    .sort-btn {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.02em;
+    }
+
+    .sort-btn:hover { border-color: var(--teal-dim); color: var(--text); }
+
+    .sort-btn.active {
+      background: rgba(42,180,166,0.1);
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .sort-dir {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-left: 0.3rem;
+    }
+
+    .sort-dir:hover { border-color: var(--teal-dim); color: var(--teal); }
+
+    .header-meta {
+      text-align: right;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+      line-height: 1.9;
+    }
+
+    .header-meta .meta-val {
+      color: var(--text-mid);
+      font-weight: 500;
+    }
+
+    .header-desc {
+      margin-top: 1.5rem;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.84rem;
+      color: var(--text-mid);
+      letter-spacing: 0.01em;
+      max-width: 680px;
+      line-height: 1.8;
+      border-left: 2px solid var(--teal-dim);
+      padding-left: 1rem;
+    }
+
+    /* LEGEND */
+    .legend {
+      display: flex;
+      gap: 2.5rem;
+      padding: 0.9rem 4rem;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      background: var(--bg2);
+      position: relative;
+      z-index: 1;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.72rem;
+      letter-spacing: 0.02em;
+      color: var(--text-dim);
+    }
+
+    .legend-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+    }
+
+    /* MAIN GRID */
+    .main {
+      padding: 2rem 4rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* SECTOR ROW */
+    .sector {
+      border: 1px solid var(--border);
+      background: var(--bg2);
+      border-radius: 0;
+      overflow: hidden;
+      transition: border-color 0.25s;
+    }
+
+    .sector:hover { border-color: var(--border-hi); }
+    .sector.open { border-color: var(--teal-dim); border-left: 2px solid var(--teal); }
+
+    .sector-header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.1rem 1.5rem;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.2s;
+    }
+
+    .sector-header:hover { background: var(--teal-glow); }
+
+    .sector-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .sector-idx {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+      min-width: 2rem;
+    }
+
+    .sector-name {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.9rem;
+      color: var(--text-bright);
+      letter-spacing: 0.02em;
+    }
+
+    .sector-right {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .ratings-mini {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .rating-mini {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .rating-mini-label {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.44rem;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .pip-row {
+      display: flex;
+      gap: 2px;
+    }
+
+    .pip {
+      width: 7px; height: 7px;
+      border-radius: 0;            /* sharp, structural — brand guide says geometric */
+      background: var(--border);
+    }
+
+    /* Brand-aligned pip colors: teal = feasibility (core brand), amber = market, slate = volume */
+    .pip.on-market      { background: var(--amber); }
+    .pip.on-feasibility { background: var(--teal); }
+    .pip.on-volume      { background: var(--slate); }
+
+    .chevron {
+      font-size: 0.6rem;
+      color: var(--text-dim);
+      transition: transform 0.3s;
+      min-width: 1rem;
+      text-align: center;
+    }
+
+    .sector.open .chevron { transform: rotate(90deg); color: var(--teal); }
+
+    /* SUBSECTORS */
+    .subsectors {
+      display: none;
+      flex-direction: column;
+      border-top: 1px solid var(--border);
+    }
+
+    .sector.open .subsectors { display: flex; }
+
+    .subsector {
+      border-bottom: 1px solid var(--border);
+      background: var(--bg3);
+      transition: background 0.2s;
+    }
+
+    .subsector:last-child { border-bottom: none; }
+
+    .subsector-header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem 1.5rem 0.8rem 3rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .subsector-header:hover { background: var(--teal-glow); }
+    .subsector.open .subsector-header { background: rgba(42,180,166,0.06); }
+
+    .subsector-name {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.78rem;
+      color: var(--text);
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .subsector-name::before {
+      content: '—';
+      color: var(--text-dim);
+      font-size: 0.55rem;
+      transition: color 0.2s;
+      letter-spacing: 0;
+    }
+
+    .subsector.open .subsector-name::before { color: var(--teal); content: '▸'; }
+
+    /* DETAIL PANEL */
+    .detail {
+      display: none;
+      padding: 1.5rem 2rem 1.5rem 3rem;
+      border-top: 1px solid var(--border);
+      background: rgba(0,0,0,0.2);
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+
+    .subsector.open .detail { display: block; }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.8rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 700px) { .detail-grid { grid-template-columns: 1fr; } }
+
+    .detail-rating {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-top-width: 2px;
+      padding: 1rem;
+    }
+
+    .detail-rating.market-card    { border-top-color: var(--amber); }
+    .detail-rating.feasibility-card { border-top-color: var(--teal); }
+    .detail-rating.volume-card    { border-top-color: var(--slate); }
+
+    .detail-rating-label {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.62rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+
+    .detail-rating-label.market      { color: var(--amber); }
+    .detail-rating-label.feasibility { color: var(--teal); }
+    .detail-rating-label.volume      { color: var(--slate); }
+
+    .pip-row-lg {
+      display: flex;
+      gap: 3px;
+      margin-bottom: 0.6rem;
+    }
+
+    .pip-lg {
+      width: 13px; height: 13px;
+      border-radius: 0;
+      background: var(--border);
+    }
+
+    .pip-lg.on-market      { background: var(--amber); box-shadow: 0 0 5px rgba(200,149,106,0.35); }
+    .pip-lg.on-feasibility { background: var(--teal);  box-shadow: 0 0 5px rgba(42,180,166,0.35); }
+    .pip-lg.on-volume      { background: var(--slate); box-shadow: 0 0 5px rgba(107,148,176,0.35); }
+
+    .rating-note {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      line-height: 1.55;
+    }
+
+    .detail-desc {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.78rem;
+      line-height: 1.85;
+      color: var(--text);
+      border-left: 2px solid var(--teal-dim);
+      padding-left: 1rem;
+    }
+
+
+
+    .detail-protocols span {
+      color: var(--teal);
+      background: rgba(42,180,166,0.07);
+      border: 1px solid rgba(42,180,166,0.15);
+      padding: 0.15rem 0.45rem;
+      margin-left: 0.3rem;
+    }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.02em;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    footer span { color: var(--teal); }
+
+    /* DEEP DIVE SECTION */
+    .deep-dive-section {
+      border-top: 2px solid var(--teal-dim);
+      background: var(--bg2);
+      padding: 3rem 4rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .dd-header {
+      margin-bottom: 2rem;
+    }
+
+    .dd-title {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: var(--text-bright);
+      letter-spacing: 0.03em;
+      margin-bottom: 0.4rem;
+    }
+
+    .dd-subtitle {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      letter-spacing: 0.01em;
+    }
+
+    .dd-selectors {
+      display: flex;
+      align-items: flex-end;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+    }
+
+    .dd-select-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .dd-label {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+    }
+
+    .dd-select {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.78rem;
+      color: var(--text);
+      background: var(--bg3);
+      border: 1px solid var(--border-hi);
+      padding: 0.55rem 0.9rem;
+      min-width: 220px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235a7a8a'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.8rem center;
+      padding-right: 2rem;
+    }
+
+    .dd-select:focus { border-color: var(--teal); }
+    .dd-select:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .dd-arrow {
+      font-size: 1rem;
+      color: var(--teal-dim);
+      padding-bottom: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .dd-rating-btns {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .dd-rating-btn {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.72rem;
+      padding: 0.55rem 1rem;
+      border: 1px solid var(--border-hi);
+      background: var(--bg3);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.02em;
+    }
+
+    .dd-rating-btn:not(:disabled):hover { border-color: var(--teal-dim); color: var(--text); }
+    .dd-rating-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .dd-rating-btn.active[data-key="market"]      { background: rgba(200,149,106,0.12); border-color: var(--amber); color: var(--amber); }
+    .dd-rating-btn.active[data-key="feasibility"] { background: rgba(42,180,166,0.12);  border-color: var(--teal);  color: var(--teal); }
+    .dd-rating-btn.active[data-key="volume"]      { background: rgba(107,148,176,0.12); border-color: var(--slate); color: var(--slate); }
+
+    .dd-result {
+      border: 1px solid var(--border-hi);
+      background: var(--bg3);
+      padding: 1.5rem;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .dd-result-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .dd-result-path {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+    }
+
+    .dd-result-path strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .dd-result-score {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.65rem;
+      color: var(--text-dim);
+    }
+
+    .dd-result-text {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.82rem;
+      line-height: 1.85;
+      color: var(--text);
+      border-left: 2px solid var(--teal-dim);
+      padding-left: 1rem;
+    }
+
+    @media (max-width: 600px) {
+      .deep-dive-section { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .dd-selectors { flex-direction: column; align-items: stretch; }
+      .dd-arrow { display: none; }
+      .dd-rating-btns { flex-direction: column; }
+    }
+
+
+    /* EMPIRICAL PAGE */
+    .emp-disclaimer {
+      background: var(--bg2);
+      border-left: 3px solid var(--amber);
+      padding: 0.9rem 4rem;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      line-height: 1.7;
+      position: relative;
+      z-index: 1;
+    }
+
+    .emp-disc-icon {
+      color: var(--amber);
+      margin-right: 0.4rem;
+    }
+
+    .emp-sector {
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      z-index: 1;
+    }
+
+    .emp-sector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.1rem 4rem;
+      cursor: pointer;
+      transition: background 0.15s;
+      gap: 1rem;
+    }
+
+    .emp-sector-header:hover { background: var(--bg2); }
+
+    .emp-sector-name {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.85rem;
+      color: var(--text-bright);
+      letter-spacing: 0.02em;
+      flex: 1;
+    }
+
+    .emp-sector-total {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .emp-val-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.1rem;
+    }
+
+    .emp-val-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.55rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .emp-val-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-bright);
+    }
+
+    .emp-val-num.y2 { color: var(--teal); }
+
+    .emp-cagr {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--teal);
+      background: var(--teal-glow);
+      padding: 0.15rem 0.5rem;
+      min-width: 60px;
+      text-align: center;
+    }
+
+    .emp-chevron {
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      transition: transform 0.2s;
+      width: 16px;
+      text-align: center;
+    }
+
+    .emp-sector.open .emp-chevron { transform: rotate(90deg); }
+
+    .emp-subsectors {
+      display: none;
+      background: var(--bg2);
+    }
+
+    .emp-sector.open .emp-subsectors { display: block; }
+
+    .emp-col-headers {
+      display: grid;
+      grid-template-columns: 1fr 130px 130px 80px;
+      gap: 1rem;
+      padding: 0.5rem 4rem 0.5rem 5rem;
+      border-bottom: 1px solid var(--border);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+
+    .emp-subsector-row {
+      display: grid;
+      grid-template-columns: 1fr 130px 130px 80px;
+      gap: 1rem;
+      padding: 0.75rem 4rem 0.75rem 5rem;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      transition: background 0.12s;
+    }
+
+    .emp-subsector-row:last-child { border-bottom: none; }
+    .emp-subsector-row:hover { background: var(--bg3); }
+
+    .emp-sub-name {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: var(--text);
+    }
+
+    .emp-sub-val {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 400;
+      color: var(--text-bright);
+      text-align: right;
+    }
+
+    .emp-sub-val.y2 { color: var(--teal); }
+
+    .emp-sub-cagr {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--teal);
+      text-align: right;
+    }
+
+    .emp-source {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.6rem;
+      color: var(--text-dim);
+      padding: 0.5rem 4rem 0.5rem 5rem;
+      font-style: italic;
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (max-width: 700px) {
+      .emp-sector-header, .emp-subsector-row, .emp-col-headers, .emp-source { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .emp-subsector-row, .emp-col-headers { grid-template-columns: 1fr 90px 90px 60px; gap: 0.5rem; }
+      .emp-sector-total { gap: 0.8rem; }
+      .emp-disclaimer { padding-left: 1.5rem; padding-right: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="top-nav">
+  <div class="top-nav-views">
+    <button class="nav-view-btn active" id="nav-strategic" onclick="showView('strategic')">Strategic Analysis</button>
+    <button class="nav-view-btn" id="nav-empirical" onclick="showView('empirical')">Empirical Data</button>
+  </div>
+  <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn">
+    <span class="toggle-icon">☀</span> Light Mode
+  </button>
+</div>
+
+<!-- PASSWORD SCREEN -->
+<div id="password-screen">
+  <div class="pw-brand">Merkalis</div>
+  <div class="pw-title">Market Value Analysis — Email BBorg@Merkalis.io for Access Code</div>
+  <div class="pw-box">
+    <div class="pw-label">5-digit access code</div>
+    <input class="pw-input" id="pw-input" type="password" maxlength="5" inputmode="numeric" autocomplete="off" placeholder="·····"/>
+    <div class="pw-error" id="pw-error"></div>
+    <button class="pw-btn" onclick="checkPassword()">Access Report</button>
+  </div>
+</div>
+
+<div id="app" style="display:none;">
+<div id="strategic-content">
+<header>
+  <div class="header-top">
+    <div>
+      <div class="brand-name">Merkalis</div>
+      <div class="header-title-block">
+        <h1><strong>Market Value</strong> Analysis</h1>
+      </div>
+    </div>
+    <div class="header-meta">
+      Sectors Mapped <span class="meta-val">13</span><br>
+      Subsectors <span class="meta-val">42</span><br>
+      Merkalis <span class="meta-val">2026</span>
+    </div>
+  </div>
+  <div class="header-desc">
+    Cross-industry market feasibility analysis for Kastoria's versioned visual data infrastructure platform.
+    Each sector is evaluated across three vectors: market value / profit margin, product-market fit,
+    and data volume intensity. This is a qualitative analysis, and the pip rating is not empirical fact.
+  </div>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div> Market Value / Margin</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div> Product Feasibility</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--slate)"></div> Data Volume</div>
+  <div class="legend-item" style="margin-left:auto; color: var(--text-dim)">Rating: 1–5 pips</div>
+</div>
+
+<div class="sort-bar">
+  <span class="sort-label">Sort by:</span>
+  <button class="sort-btn active" id="sort-none" onclick="setSort('none')">Default</button>
+  <button class="sort-btn" id="sort-market" onclick="setSort('market')">Market Value</button>
+  <button class="sort-btn" id="sort-feasibility" onclick="setSort('feasibility')">Product Feasibility</button>
+  <button class="sort-btn" id="sort-volume" onclick="setSort('volume')">Data Volume</button>
+  <button class="sort-dir" id="sort-dir-btn" onclick="toggleDir()" title="Toggle sort direction">↓ High–Low</button>
+</div>
+
+<main class="main" id="main"></main>
+
+<!-- DEEP DIVE SECTION -->
+<section class="deep-dive-section">
+  <div class="dd-header">
+    <div class="dd-title">Rating Deep Dive</div>
+    <div class="dd-subtitle">Select a sector, subsector, and rating dimension to explore the reasoning behind each score.</div>
+  </div>
+
+  <div class="dd-selectors">
+    <div class="dd-select-group">
+      <label class="dd-label">Sector</label>
+      <select class="dd-select" id="dd-sector" onchange="ddUpdateSubsectors()">
+        <option value="">— Select a sector —</option>
+      </select>
+    </div>
+    <div class="dd-arrow">→</div>
+    <div class="dd-select-group">
+      <label class="dd-label">Subsector</label>
+      <select class="dd-select" id="dd-subsector" disabled onchange="ddUpdateRatings()">
+        <option value="">— Select a subsector —</option>
+      </select>
+    </div>
+    <div class="dd-arrow">→</div>
+    <div class="dd-select-group">
+      <label class="dd-label">Rating Dimension</label>
+      <div class="dd-rating-btns" id="dd-rating-btns">
+        <button class="dd-rating-btn" data-key="market" onclick="ddShowResult('market')" disabled>Market Value</button>
+        <button class="dd-rating-btn" data-key="feasibility" onclick="ddShowResult('feasibility')" disabled>Product Feasibility</button>
+        <button class="dd-rating-btn" data-key="volume" onclick="ddShowResult('volume')" disabled>Data Volume</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dd-result" id="dd-result" style="display:none;">
+    <div class="dd-result-meta">
+      <div class="dd-result-path" id="dd-result-path"></div>
+      <div class="dd-result-score" id="dd-result-score"></div>
+    </div>
+    <div class="dd-result-text" id="dd-result-text"></div>
+  </div>
+</section>
+
+<footer>
+  <div><span style="color:var(--teal);font-weight:600;">Merkalis</span> &nbsp;·&nbsp; Market Value Analysis</div>
+  <div>Kastoria Infrastructure &nbsp;·&nbsp; <span>2026</span></div>
+</footer>
+</div><!-- end #strategic-content -->
+
+
+<!-- EMPIRICAL DATA PAGE -->
+<div id="empirical-page" style="display:none;">
+<header>
+  <div class="header-top">
+    <div>
+      <div class="brand-name">Merkalis</div>
+      <div class="header-title-block">
+        <h1><strong>Empirical Market</strong> Data</h1>
+      </div>
+    </div>
+    <div class="header-meta">
+      Sectors <span class="meta-val">13</span><br>
+      Subsectors <span class="meta-val">42</span><br>
+      Sources <span class="meta-val">2025–26</span>
+    </div>
+  </div>
+  <div class="header-desc">
+    Third-party analyst market sizing for each sector and subsector. All figures represent estimated total addressable market values — not Kastoria's projected revenue. 2025–26 reflects current estimates; 2026–27 reflects projected values based on published CAGRs. Sources include Grand View Research, Mordor Intelligence, MarketsandMarkets, Fortune Business Insights, and others.
+  </div>
+</header>
+
+<div class="emp-disclaimer">
+  <span class="emp-disc-icon">⚠</span>
+  Market sizing figures vary significantly across analyst sources and reflect the broader category, not a narrowly defined infrastructure sub-segment. Where Kastoria targets only a slice of the category, the figures represent the ceiling of the opportunity rather than a direct revenue proxy. Treat all projections as directional indicators.
+</div>
+
+<main class="main" id="emp-main"></main>
+
+<footer>
+  <div><span style="color:var(--teal);font-weight:600;">Merkalis</span> &nbsp;·&nbsp; Empirical Market Data</div>
+  <div>Sources: Grand View Research, Mordor Intelligence, MarketsandMarkets &nbsp;·&nbsp; <span>2026</span></div>
+</footer>
+</div><!-- end #empirical-page -->
+</div><!-- end #app -->
+
+<script>
+const SECTORS = [
+  {
+    name: "Healthcare",
+    ratings: { market: 5, feasibility: 5, volume: 5 },
+    subsectors: [
+      {
+        name: "Radiology / Medical Imaging",
+        ratings: { market: 5, feasibility: 5, volume: 5 },
+        desc: "Kastoria's origin market. Handles DICOM files at scale with full versioning, branching, and audit trail compliance. Hospital networks and AI researchers use Kastoria to safely create dataset branches for model training without duplicating massive scan libraries. Regulatory frameworks (HIPAA, FDA) are already fully addressed.",
+        protocols: ["DICOM", "DICOMweb", "HL7 FHIR", "PACS/VNA APIs"],
+        ratingNotes: { market: "Largest medical AI market, high ACV enterprise contracts", feasibility: "Native DICOM support — this is the core use case", volume: "CT/MRI scans routinely exceed hundreds of GB per patient cohort" }
+      },
+      {
+        name: "Pathology",
+        ratings: { market: 4, feasibility: 4, volume: 4 },
+        desc: "Digital pathology generates whole-slide images (WSIs) at gigapixel resolution. AI models for cancer detection require massive, versioned training sets. Kastoria's branching model maps directly to pathology research workflows where different stain types or patient cohorts form distinct dataset branches.",
+        protocols: ["DICOM WSI", "OpenSlide", "IIIF"],
+        ratingNotes: { market: "Rapidly growing digital pathology AI segment", feasibility: "DICOM WSI extension is supported; minor adaptation needed", volume: "Whole-slide images are 1–4 GB each; studies involve thousands" }
+      },
+      {
+        name: "Ophthalmology",
+        ratings: { market: 3, feasibility: 4, volume: 3 },
+        desc: "Retinal imaging (OCT, fundus photography) is a high-growth AI application. Diabetic retinopathy screening is among the most commercially deployed medical AI use cases globally. Dataset versioning for multi-site clinical trials is a clear fit.",
+        protocols: ["DICOM", "E2E OCT formats"],
+        ratingNotes: { market: "Niche but growing; lower ACV than radiology", feasibility: "DICOM-native; very low lift to support", volume: "Lower volume than radiology; manageable dataset sizes" }
+      },
+      {
+        name: "Dermatology",
+        ratings: { market: 3, feasibility: 3, volume: 2 },
+        desc: "Skin lesion classification AI requires large, labeled image datasets. Consumer-facing dermatology apps and clinical decision support tools both benefit from versioned training data infrastructure.",
+        protocols: ["DICOM Dermoscopy", "JPEG/TIFF clinical standards"],
+        ratingNotes: { market: "Consumer and clinical segments; moderate enterprise value", feasibility: "Some non-DICOM image formats require adapter work", volume: "Relatively lower file sizes; volume depends on clinic scale" }
+      },
+      {
+        name: "Cardiology Imaging",
+        ratings: { market: 4, feasibility: 5, volume: 4 },
+        desc: "Echocardiography and cardiac MRI generate high-volume DICOM video sequences. AI models for cardiac function assessment are increasingly deployed, requiring reproducible, versioned training datasets across large patient populations.",
+        protocols: ["DICOM", "DICOM SR", "HL7 FHIR"],
+        ratingNotes: { market: "High-value segment; major hospital investment area", feasibility: "Fully DICOM native; near-zero adaptation required", volume: "Cardiac video sequences are large; multi-site studies very heavy" }
+      }
+    ]
+  },
+  {
+    name: "Public Sector & Defense",
+    ratings: { market: 5, feasibility: 3, volume: 5 },
+    subsectors: [
+      {
+        name: "Satellite Imagery & Intelligence",
+        ratings: { market: 5, feasibility: 3, volume: 5 },
+        desc: "Intelligence agencies and defense contractors require cryptographically auditable chains of custody for satellite imagery used in legal or operational contexts. Kastoria's Merkle-tree provenance can prove an image has not been tampered with, which is critical for evidentiary workflows. Air-gapped deployment capability is essential.",
+        protocols: ["GeoTIFF", "NITF", "STAC", "OGC WMS/WCS"],
+        ratingNotes: { market: "Extremely high contract value; long procurement cycles", feasibility: "Requires NITF/GeoTIFF support and air-gapped deployment mode", volume: "Petabyte-scale archives; some of the highest data volumes globally" }
+      },
+      {
+        name: "Drone Surveillance",
+        ratings: { market: 4, feasibility: 3, volume: 4 },
+        desc: "Persistent surveillance drone feeds generate continuous high-resolution video and image streams that must be retained with full chain-of-custody for legal admissibility. Kastoria's immutable audit trail provides exactly this capability at the infrastructure level.",
+        protocols: ["MISB/KLV", "GeoTIFF", "H.264/265 video containers"],
+        ratingNotes: { market: "Large government contracts; border, military, law enforcement", feasibility: "New format support needed; architecture fits well", volume: "Continuous feeds at multiple sites = very high volume" }
+      },
+      {
+        name: "Municipal Infrastructure Scanning",
+        ratings: { market: 3, feasibility: 3, volume: 3 },
+        desc: "Smart city initiatives generate LiDAR point clouds and camera feeds for road, bridge, and utility monitoring. Versioned inspection records with audit trails support both AI maintenance prediction and regulatory compliance reporting.",
+        protocols: ["LAS/LAZ (LiDAR)", "GeoTIFF", "OGC APIs"],
+        ratingNotes: { market: "Growing smart city budgets; competitive space", feasibility: "LiDAR point cloud support requires new connectors", volume: "City-scale scans are large; manageable with periodic cadence" }
+      },
+      {
+        name: "Geospatial / Terrain Mapping",
+        ratings: { market: 4, feasibility: 3, volume: 5 },
+        desc: "Commercial mapping providers and government geological surveys maintain massive, continuously updated terrain datasets. Versioning map tiles and elevation models over time — tracking how terrain changes — is a problem with no good existing solution.",
+        protocols: ["GeoTIFF", "Cloud Optimized GeoTIFF (COG)", "WMTS", "PMTiles"],
+        ratingNotes: { market: "Large commercial mapping market; government contracts", feasibility: "Strong architectural fit; geospatial format adapters needed", volume: "Global map tile sets reach petabyte scale" }
+      },
+      {
+        name: "Border Security",
+        ratings: { market: 4, feasibility: 2, volume: 4 },
+        desc: "Border agencies combine biometric imagery, surveillance video, and sensor data that requires immutable, auditable storage with strict access controls. High compliance and classification requirements make this a long-cycle but very high-value segment.",
+        protocols: ["ICAO biometric standards", "MISB", "NITF"],
+        ratingNotes: { market: "High government contract value; very long sales cycle", feasibility: "Significant compliance and classification requirements", volume: "Multi-sensor continuous feeds across many checkpoints" }
+      }
+    ]
+  },
+  {
+    name: "Food Service & Supply Chain",
+    ratings: { market: 3, feasibility: 3, volume: 4 },
+    subsectors: [
+      {
+        name: "Meat & Poultry Processing",
+        ratings: { market: 3, feasibility: 3, volume: 4 },
+        desc: "High-speed processing lines at facilities like Tyson use computer vision to detect contamination, weight variance, and improper cuts. When AI sorting accuracy drops, teams need to roll back to a prior dataset snapshot. Kastoria enables this rollback capability natively.",
+        protocols: ["JPEG/PNG streams", "Industrial camera SDKs (Cognex, Basler)"],
+        ratingNotes: { market: "Large food processing industry; cost-driven buyers", feasibility: "Requires industrial camera SDK integration", volume: "24/7 multi-line camera feeds; high throughput" }
+      },
+      {
+        name: "Fresh Produce QA",
+        ratings: { market: 3, feasibility: 3, volume: 3 },
+        desc: "Automated grading lines for fruit and vegetables generate labeled defect imagery for AI training. Versioning seasonal defect datasets — e.g., bruising patterns that change by harvest year — maps naturally to Kastoria's branching model.",
+        protocols: ["JPEG/PNG", "Hyperspectral imaging formats"],
+        ratingNotes: { market: "Competitive market; moderate enterprise value", feasibility: "Relatively standard image formats; manageable adaptation", volume: "Seasonal volume spikes; moderate average throughput" }
+      },
+      {
+        name: "Packaged Goods Inspection",
+        ratings: { market: 3, feasibility: 3, volume: 3 },
+        desc: "Label verification, fill-level checking, and seal integrity inspection on packaging lines generate large labeled datasets for model training. Kastoria enables versioned defect libraries that can be branched per product SKU.",
+        protocols: ["JPEG/PNG", "Machine Vision Standard Interfaces (GigE Vision, GenICam)"],
+        ratingNotes: { market: "Broad consumer goods sector; fragmented buyer base", feasibility: "Standard formats; GenICam/GigE Vision adapters needed", volume: "High throughput but smaller individual file sizes" }
+      },
+      {
+        name: "Cold Chain Monitoring",
+        ratings: { market: 2, feasibility: 2, volume: 2 },
+        desc: "Visual spoilage detection in cold storage and transport is an emerging application. Less mature than line inspection; primarily thermal and RGB imaging of storage units.",
+        protocols: ["JPEG/PNG", "FLIR thermal formats"],
+        ratingNotes: { market: "Emerging; currently lower enterprise value", feasibility: "Thermal imaging requires FLIR format support", volume: "Periodic snapshots; lower continuous volume" }
+      }
+    ]
+  },
+  {
+    name: "Agriculture",
+    ratings: { market: 3, feasibility: 3, volume: 4 },
+    subsectors: [
+      {
+        name: "Precision Farming (Multispectral Drone Imagery)",
+        ratings: { market: 4, feasibility: 3, volume: 4 },
+        desc: "Ag-tech companies collect multispectral and RGB drone imagery over fields across full growing seasons. Kastoria can branch datasets by season, crop, and geography, enabling AI models for yield prediction to be trained on highly curated historical farmland imagery.",
+        protocols: ["GeoTIFF", "Multispectral TIFF (MicaSense, Parrot)", "STAC"],
+        ratingNotes: { market: "Fast-growing precision ag market; VC-backed ag-tech buyers", feasibility: "GeoTIFF and multispectral format adapters needed", volume: "Seasonal flights over large farms generate TBs per season" }
+      },
+      {
+        name: "Crop Yield Analysis",
+        ratings: { market: 3, feasibility: 3, volume: 3 },
+        desc: "Satellite and drone imagery analyzed for NDVI, crop stress, and predicted yield. Multi-year versioned archives allow AI to learn from historical growing patterns across different climate conditions.",
+        protocols: ["GeoTIFF", "Sentinel-2 / Landsat formats", "STAC"],
+        ratingNotes: { market: "Commodity buyers; moderate contract values", feasibility: "Satellite format support needed; strong architectural fit", volume: "Multi-year, multi-field archives reach TB scale" }
+      },
+      {
+        name: "Livestock Monitoring",
+        ratings: { market: 2, feasibility: 2, volume: 2 },
+        desc: "Video and thermal AI for animal health assessment in large feedlots. Less mature market; data volumes are lower than field imagery use cases.",
+        protocols: ["JPEG/PNG/H.264", "FLIR thermal"],
+        ratingNotes: { market: "Niche; lower enterprise contract value", feasibility: "Standard formats; integration with farm management systems needed", volume: "Lower continuous volume than field imagery" }
+      },
+      {
+        name: "Soil & Land Survey",
+        ratings: { market: 3, feasibility: 3, volume: 3 },
+        desc: "LiDAR and hyperspectral imagery for soil composition mapping and land use change detection. Government agencies and large agribusinesses are primary buyers. Versioned land surveys support regulatory compliance and carbon credit verification.",
+        protocols: ["LAS/LAZ", "GeoTIFF", "Hyperspectral ENVI format"],
+        ratingNotes: { market: "Government and large agribusiness buyers; growing carbon market", feasibility: "LiDAR and hyperspectral adapters required", volume: "Survey scans are large; periodic rather than continuous" }
+      }
+    ]
+  },
+  {
+    name: "Energy — Renewables",
+    ratings: { market: 4, feasibility: 3, volume: 3 },
+    subsectors: [
+      {
+        name: "Solar Farm Inspection",
+        ratings: { market: 4, feasibility: 3, volume: 3 },
+        desc: "Thermal drone imaging of photovoltaic panels detects hotspots, microcracks, and soiling. Kastoria can maintain versioned inspection histories per farm, enabling AI models to track panel degradation over time and trigger predictive maintenance.",
+        protocols: ["FLIR/RJPEG thermal", "GeoTIFF", "DJI thermal SDK"],
+        ratingNotes: { market: "Large solar fleet operators; growing inspection market", feasibility: "Thermal format support needed; good architectural match", volume: "Periodic fleet-wide inspections; moderate volume" }
+      },
+      {
+        name: "Wind Turbine Stress Testing",
+        ratings: { market: 4, feasibility: 3, volume: 3 },
+        desc: "Blade inspection using drone RGB and thermal imaging is a multi-billion dollar services market. Kastoria's versioned dataset model allows inspection firms to track blade wear per asset and train AI defect detection models on cumulative damage imagery.",
+        protocols: ["JPEG/PNG", "FLIR thermal", "GeoTIFF"],
+        ratingNotes: { market: "High-value asset inspection; strong ROI case for operators", feasibility: "Standard and thermal formats; adapters manageable", volume: "Per-turbine inspections at scale; moderate overall volume" }
+      },
+      {
+        name: "Hydroelectric Infrastructure Monitoring",
+        ratings: { market: 3, feasibility: 3, volume: 2 },
+        desc: "Underwater and aerial visual inspection of dams, penstocks, and turbine components. Versioned inspection records with tamper-evident audit trails support both maintenance AI and regulatory compliance.",
+        protocols: ["JPEG/PNG", "Underwater sonar imaging formats"],
+        ratingNotes: { market: "Specialized; smaller addressable market", feasibility: "Some niche underwater imaging formats to support", volume: "Periodic inspection cadence; lower volume" }
+      }
+    ]
+  },
+  {
+    name: "Energy — Grid Infrastructure",
+    ratings: { market: 4, feasibility: 3, volume: 3 },
+    subsectors: [
+      {
+        name: "Power Line Inspection",
+        ratings: { market: 4, feasibility: 3, volume: 3 },
+        desc: "Utility companies use drone and helicopter imagery to inspect transmission and distribution lines for vegetation encroachment, hardware wear, and storm damage. Kastoria can maintain a version-controlled history of every span's condition, enabling AI models to detect degradation trends over time.",
+        protocols: ["GeoTIFF", "JPEG/PNG", "LAS/LAZ LiDAR"],
+        ratingNotes: { market: "Large regulated utility market; compliance-driven spend", feasibility: "Standard formats; LiDAR adapter needed", volume: "Network-scale surveys generate large periodic datasets" }
+      },
+      {
+        name: "Substation Visual Compliance",
+        ratings: { market: 3, feasibility: 3, volume: 2 },
+        desc: "Thermal and RGB visual inspection of substation equipment for arc flash indicators, overheating components, and physical damage. Immutable inspection records support NERC CIP compliance requirements.",
+        protocols: ["FLIR thermal", "JPEG/PNG"],
+        ratingNotes: { market: "Compliance-driven; moderate contract values", feasibility: "Thermal support needed; audit trail is a direct fit for NERC CIP", volume: "Periodic inspections; manageable data volumes" }
+      },
+      {
+        name: "Nuclear Facility Auditing",
+        ratings: { market: 5, feasibility: 3, volume: 3 },
+        desc: "Nuclear operators face the strictest visual inspection and audit trail requirements of any energy sector. Every inspection image must be retained with provenance intact for decades. Kastoria's Merkle-tree immutability is a direct architectural fit for NRC regulatory requirements.",
+        protocols: ["JPEG/PNG", "Radiation survey imaging formats", "NRC compliance formats"],
+        ratingNotes: { market: "Very high compliance value; small but extremely lucrative market", feasibility: "Strong audit trail fit; requires NRC regulatory validation", volume: "Periodic but very high-stakes inspection records" }
+      }
+    ]
+  },
+  {
+    name: "Oil & Gas",
+    ratings: { market: 5, feasibility: 4, volume: 5 },
+    subsectors: [
+      {
+        name: "Seismic Imaging & Geological Survey",
+        ratings: { market: 5, feasibility: 4, volume: 5 },
+        desc: "Seismic data shares fundamental characteristics with medical DICOM: extreme file sizes, 3D spatial structure, specialized viewers, and the need for versioned, reproducible access. Kastoria can serve as the centralized branchable repository for geological surveys feeding predictive drilling AI, with the same compliance-grade audit trail used in healthcare.",
+        protocols: ["SEG-Y", "SEG-D", "SEGY-2D/3D", "OpendTect formats"],
+        ratingNotes: { market: "Multi-billion dollar E&P data market; very high enterprise ACV", feasibility: "SEG-Y is the DICOM equivalent here; strong architectural parallel", volume: "Single 3D seismic surveys can exceed multiple terabytes" }
+      },
+      {
+        name: "Pipeline Inspection",
+        ratings: { market: 4, feasibility: 3, volume: 3 },
+        desc: "In-line inspection (ILI) tools and external drone/aerial photography generate large datasets for corrosion and anomaly detection AI. Regulatory requirements for inspection record retention map directly to Kastoria's audit trail capability.",
+        protocols: ["JPEG/PNG", "ILI proprietary formats (ROSEN, TDW)", "GeoTIFF"],
+        ratingNotes: { market: "Regulated asset integrity market; high inspection spend", feasibility: "ILI proprietary formats are a significant integration challenge", volume: "Network-scale pipelines generate large inspection archives" }
+      },
+      {
+        name: "Offshore Rig Monitoring",
+        ratings: { market: 4, feasibility: 3, volume: 3 },
+        desc: "Subsea and topside visual inspection using ROVs and drones. Versioned inspection records with full chain of custody support both regulatory compliance and AI-powered predictive maintenance for expensive offshore assets.",
+        protocols: ["H.264/265 video", "JPEG/PNG", "Subsea sonar formats"],
+        ratingNotes: { market: "Very high asset value; strong ROI for predictive maintenance", feasibility: "Video and sonar format support needed", volume: "Continuous subsea feeds; moderate to high volume" }
+      }
+    ]
+  },
+  {
+    name: "Manufacturing & Logistics",
+    ratings: { market: 4, feasibility: 3, volume: 5 },
+    subsectors: [
+      {
+        name: "Semiconductor Fabrication (AOI)",
+        ratings: { market: 5, feasibility: 3, volume: 5 },
+        desc: "Automated Optical Inspection generates millions of high-resolution images per fab per day for defect detection. Training AI sorting models requires massive versioned datasets. When a new defect class emerges, teams need to branch the dataset and retrain — exactly the workflow Kastoria enables.",
+        protocols: ["TIFF", "SEMI standards", "KLA/Camtek proprietary formats"],
+        ratingNotes: { market: "Highest value manufacturing segment; massive global fabs", feasibility: "Proprietary fab equipment formats are a significant challenge", volume: "Millions of images per day per fab; some of the highest volume use cases" }
+      },
+      {
+        name: "Automotive Assembly Inspection",
+        ratings: { market: 4, feasibility: 3, volume: 4 },
+        desc: "Paint defect detection, weld inspection, and dimensional verification using computer vision. AI models must be versioned alongside the inspection data they were trained on for traceability. Recalls and quality incidents require the ability to audit exactly what data a model saw.",
+        protocols: ["JPEG/TIFF", "GigE Vision", "GenICam"],
+        ratingNotes: { market: "Large global automotive industry; IATF 16949 compliance angle", feasibility: "GigE Vision/GenICam adapters needed; good architectural fit", volume: "Multiple camera stations per line; large continuous throughput" }
+      },
+      {
+        name: "Aerospace Component QA",
+        ratings: { market: 5, feasibility: 3, volume: 3 },
+        desc: "X-ray, CT, and visual inspection of turbine blades, structural components, and wiring harnesses. FAA/EASA regulatory requirements for inspection traceability are among the strictest in any industry — Kastoria's audit trail architecture is a near-direct fit.",
+        protocols: ["DICONDE (industrial DICOM)", "TIFF", "X-ray proprietary formats"],
+        ratingNotes: { market: "Very high regulatory value; small but lucrative market", feasibility: "DICONDE is a direct extension of DICOM — extremely low adaptation lift", volume: "Lower volume than semiconductor; very high value per image" }
+      },
+      {
+        name: "Warehouse & Fulfillment Vision Systems",
+        ratings: { market: 3, feasibility: 3, volume: 4 },
+        desc: "Robotic picking and damage detection systems in fulfillment centers generate large training datasets for manipulation AI. Versioning datasets by SKU category, facility, or seasonal product mix maps to Kastoria's branching model.",
+        protocols: ["JPEG/PNG", "ROS sensor formats", "Depth camera SDKs (Intel RealSense, Zed)"],
+        ratingNotes: { market: "Growing logistics automation market; many competitors", feasibility: "Standard formats plus depth camera SDK adapters needed", volume: "Large facilities generate very high continuous image volumes" }
+      }
+    ]
+  },
+  {
+    name: "Pharmaceutical Manufacturing",
+    ratings: { market: 5, feasibility: 4, volume: 3 },
+    subsectors: [
+      {
+        name: "Drug Production Line Inspection",
+        ratings: { market: 5, feasibility: 4, volume: 3 },
+        desc: "Visual inspection for particulate matter, fill level, and label correctness in sterile drug manufacturing is FDA 21 CFR Part 11 regulated. Kastoria's existing compliance infrastructure from healthcare transfers almost directly — the regulatory logic is nearly identical.",
+        protocols: ["JPEG/TIFF", "GigE Vision", "FDA 21 CFR Part 11 compliant formats"],
+        ratingNotes: { market: "Very high regulatory value; major pharma is a lucrative buyer", feasibility: "21 CFR Part 11 compliance is adjacent to HIPAA; low adaptation lift", volume: "High-speed lines generate significant image throughput" }
+      },
+      {
+        name: "Packaging Compliance Imaging",
+        ratings: { market: 4, feasibility: 4, volume: 3 },
+        desc: "Label verification, tamper-evident seal inspection, and serialization imaging must be retained with full audit trails for track-and-trace compliance. Kastoria's immutable storage model is architecturally ideal.",
+        protocols: ["JPEG/PNG", "GS1 serialization standards", "GenICam"],
+        ratingNotes: { market: "Strong compliance driver; broad pharma and med device market", feasibility: "Standard formats; audit trail is a direct feature match", volume: "High throughput on packaging lines; manageable file sizes" }
+      },
+      {
+        name: "Clinical Trial Visual Data",
+        ratings: { market: 4, feasibility: 5, volume: 3 },
+        desc: "Clinical trials generate imaging data (dermoscopy, fundus, MRI sub-studies) that must be retained with complete provenance for FDA submission. Kastoria's healthcare-native architecture and HIPAA compliance make this the lowest-lift expansion in the entire analysis.",
+        protocols: ["DICOM", "CDISC standards", "FDA 21 CFR Part 11"],
+        ratingNotes: { market: "CROs and pharma sponsors are high-value enterprise buyers", feasibility: "Largely DICOM native — nearly zero new engineering required", volume: "Trial imaging is significant but bounded in size" }
+      }
+    ]
+  },
+  {
+    name: "Insurance (Property & Casualty)",
+    ratings: { market: 4, feasibility: 3, volume: 4 },
+    subsectors: [
+      {
+        name: "Drone-Based Property Damage Assessment",
+        ratings: { market: 4, feasibility: 3, volume: 4 },
+        desc: "After catastrophic events, insurers deploy fleets of drones to capture damage imagery for claim processing and fraud detection. Versioned, tamper-evident storage of claim imagery is critical for legal disputes — Kastoria's Merkle-tree proof of integrity is a direct value proposition.",
+        protocols: ["GeoTIFF", "JPEG/PNG", "DJI Mavic SDK"],
+        ratingNotes: { market: "Large P&C insurance market; fraud prevention has strong ROI", feasibility: "Standard formats; Merkle tamper-evidence is a direct feature sell", volume: "Post-disaster deployments generate very large image volumes rapidly" }
+      },
+      {
+        name: "Satellite Imagery for Catastrophe Modeling",
+        ratings: { market: 5, feasibility: 3, volume: 5 },
+        desc: "Reinsurers and catastrophe modeling firms (RMS, AIR Worldwide) use satellite imagery to assess exposure and model losses across large geographic areas. Versioned, reproducible imagery archives are required for model validation and regulatory solvency reporting.",
+        protocols: ["GeoTIFF", "COG", "STAC"],
+        ratingNotes: { market: "Reinsurance and cat modeling is a very high-value segment", feasibility: "Geospatial format support needed; audit trail maps well to actuarial requirements", volume: "Global satellite archives are petabyte-scale" }
+      },
+      {
+        name: "Fraud Detection Visual Datasets",
+        ratings: { market: 4, feasibility: 3, volume: 3 },
+        desc: "AI models for detecting staged accident scenes, fraudulent medical imagery, or manipulated property photos require versioned training datasets. Kastoria's tamper-evidence layer provides chain of custody for both training data and evidence imagery.",
+        protocols: ["JPEG/PNG", "PDF (for document imaging)"],
+        ratingNotes: { market: "High ROI for insurers; fraud is a multi-billion dollar problem", feasibility: "Standard formats; Merkle proof-of-integrity is a natural feature fit", volume: "Moderate volume; claim image libraries are large but manageable" }
+      }
+    ]
+  },
+  {
+    name: "Autonomous Vehicles",
+    ratings: { market: 5, feasibility: 3, volume: 5 },
+    subsectors: [
+      {
+        name: "Self-Driving Training Data Management",
+        ratings: { market: 5, feasibility: 3, volume: 5 },
+        desc: "Companies like Waymo, Cruise, and Mobileye generate petabytes of camera imagery per month. The ability to branch training datasets for different scenario types (rain, night, construction zones) and roll back to specific data snapshots is a critical unmet need in the AV stack.",
+        protocols: ["JPEG/PNG", "ROS bag format", "nuScenes / KITTI format"],
+        ratingNotes: { market: "Massive investment in AV; large engineering budgets", feasibility: "ROS bag and AV-specific formats require significant new support", volume: "Some of the highest data volumes of any AI application" }
+      },
+      {
+        name: "LiDAR & Radar Dataset Versioning",
+        ratings: { market: 5, feasibility: 2, volume: 5 },
+        desc: "3D point cloud data from LiDAR sensors is central to AV perception stacks. Versioned LiDAR datasets are essential for reproducible model training. This is analogous to 3D medical imaging — the spatial data structure is similar but formats and tooling are entirely different.",
+        protocols: ["PCD", "LAS/LAZ", "nuScenes", "KITTI"],
+        ratingNotes: { market: "Core to AV stack; extremely high engineering investment area", feasibility: "LiDAR format support requires substantial new development", volume: "Continuous multi-sensor capture = massive ongoing volume" }
+      },
+      {
+        name: "Fleet Dashcam Data Archiving",
+        ratings: { market: 3, feasibility: 3, volume: 4 },
+        desc: "Commercial fleet operators archive dashcam footage for insurance, safety scoring, and AI driver behavior training. Versioned, tamper-evident storage of clip libraries with searchable metadata maps well to Kastoria's architecture.",
+        protocols: ["H.264/265", "MP4", "HLS"],
+        ratingNotes: { market: "Fleet management is a large but cost-competitive market", feasibility: "Video format support is different from image; moderate adaptation", volume: "Large fleets generate very high continuous video volumes" }
+      }
+    ]
+  },
+  {
+    name: "Retail & E-commerce",
+    ratings: { market: 3, feasibility: 2, volume: 4 },
+    subsectors: [
+      {
+        name: "Shelf Monitoring & Inventory Vision",
+        ratings: { market: 3, feasibility: 2, volume: 4 },
+        desc: "Large retailers like Walmart and Amazon deploy camera arrays to monitor shelf stock levels and planogram compliance. AI models require continuous retraining on new product imagery. Kastoria could version product image libraries and defect datasets for out-of-stock detection models.",
+        protocols: ["JPEG/PNG", "RTSP video streams"],
+        ratingNotes: { market: "Large retail sector; cost-sensitive buyers", feasibility: "Standard formats but very different tech stack from healthcare", volume: "Thousands of cameras across hundreds of stores = very high volume" }
+      },
+      {
+        name: "Loss Prevention Computer Vision",
+        ratings: { market: 3, feasibility: 2, volume: 3 },
+        desc: "AI shoplifting detection requires labeled training datasets of theft events. Versioned event imagery with tamper-evident storage has evidentiary value for legal proceedings — a direct application of Kastoria's audit trail.",
+        protocols: ["H.264/265", "JPEG/PNG", "VMS integration APIs"],
+        ratingNotes: { market: "Growing security AI market; moderate enterprise value", feasibility: "Video and VMS integration is a new domain for Kastoria", volume: "Continuous video at large store counts; high volume" }
+      },
+      {
+        name: "Product Imagery QA",
+        ratings: { market: 2, feasibility: 3, volume: 3 },
+        desc: "E-commerce platforms and brands require consistent, accurate product photography at scale. AI-based image QA for color accuracy, background removal, and regulatory compliance labeling generates versioned image datasets.",
+        protocols: ["JPEG/PNG/TIFF", "ICC color profile standards"],
+        ratingNotes: { market: "Fragmented market; lower enterprise ACV", feasibility: "Standard image formats; relatively straightforward adaptation", volume: "Large SKU catalogs generate substantial image libraries" }
+      }
+    ]
+  },
+  {
+    name: "Geospatial / Mapping",
+    ratings: { market: 4, feasibility: 3, volume: 5 },
+    subsectors: [
+      {
+        name: "Commercial Mapping (HERE, Esri)",
+        ratings: { market: 4, feasibility: 3, volume: 5 },
+        desc: "Commercial mapping companies maintain continuously updated global datasets of street-level imagery, aerial photography, and map tiles. Versioning these assets over time — tracking how the world changes — is a massive unsolved infrastructure problem. Kastoria's branching model maps naturally to map update workflows.",
+        protocols: ["GeoTIFF", "COG", "Vector Tiles (MBTiles)", "PMTiles", "WMTS"],
+        ratingNotes: { market: "Large commercial mapping market; platform companies are buyers", feasibility: "Geospatial format suite needed; strong architectural fit", volume: "Global map coverage is one of the largest dataset categories" }
+      },
+      {
+        name: "Government Geological Surveys",
+        ratings: { market: 3, feasibility: 3, volume: 4 },
+        desc: "USGS, BGS, and equivalent agencies maintain national-scale datasets of aerial imagery, elevation models, and geological maps. These require version-controlled archives for scientific reproducibility and policy reporting.",
+        protocols: ["GeoTIFF", "LAS/LAZ", "NetCDF", "HDF5"],
+        ratingNotes: { market: "Government procurement; stable but lower ACV", feasibility: "Scientific data formats (NetCDF, HDF5) require new connectors", volume: "National archives are petabyte-scale" }
+      },
+      {
+        name: "Urban Planning & Smart City Imaging",
+        ratings: { market: 3, feasibility: 3, volume: 3 },
+        desc: "Municipal governments and urban planners use aerial, street-level, and sensor imagery to model city growth, zoning compliance, and infrastructure planning. Versioned temporal archives enable before/after analysis of urban change.",
+        protocols: ["GeoTIFF", "LAS/LAZ", "CityGML", "OGC APIs"],
+        ratingNotes: { market: "Growing smart city market; long government sales cycles", feasibility: "CityGML is a new domain; GeoTIFF well within reach", volume: "City-scale coverage moderate; growing with sensor density" }
+      }
+    ]
+  }
+];
+
+function makePips(count, type, size = 'sm') {
+  const cls = size === 'lg' ? 'pip-lg' : 'pip';
+  const rowCls = size === 'lg' ? 'pip-row-lg' : 'pip-row';
+  let html = `<div class="${rowCls}">`;
+  for (let i = 1; i <= 5; i++) {
+    html += `<div class="${cls}${i <= count ? ' on-' + type : ''}"></div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+
+function toggleSector(header) {
+  const sector = header.closest('.sector');
+  sector.classList.toggle('open');
+}
+
+function toggleSubsector(header) {
+  const sub = header.closest('.subsector');
+  sub.classList.toggle('open');
+}
+
+// ── THEME TOGGLE ─────────────────────────────────────────
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light');
+  const btn = document.getElementById('theme-btn');
+  btn.innerHTML = isLight
+    ? '<span class="toggle-icon">🌙</span> Dark Mode'
+    : '<span class="toggle-icon">☀</span> Light Mode';
+}
+
+// ── PASSWORD ──────────────────────────────────────────────
+const PASS = '47293';
+
+function checkPassword() {
+  const val = document.getElementById('pw-input').value.trim();
+  const input = document.getElementById('pw-input');
+  const err = document.getElementById('pw-error');
+  if (val === PASS) {
+    document.getElementById('password-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+  } else {
+    err.textContent = 'Incorrect code. Please try again.';
+    input.classList.add('error');
+    input.value = '';
+    setTimeout(() => input.classList.remove('error'), 400);
+  }
+}
+
+document.getElementById('pw-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkPassword();
+});
+
+// ── SORT ─────────────────────────────────────────────────
+let currentSort = 'none';
+let sortAsc = false; // false = high to low (default)
+
+function setSort(key) {
+  currentSort = key;
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sort-' + key).classList.add('active');
+  renderSectors();
+}
+
+function toggleDir() {
+  sortAsc = !sortAsc;
+  document.getElementById('sort-dir-btn').textContent = sortAsc ? '↑ Low–High' : '↓ High–Low';
+  renderSectors();
+}
+
+function getAvg(sector, key) {
+  // Use the sector's own top-level rating as the sort key
+  return sector.ratings[key];
+}
+
+function getSortedSectors() {
+  if (currentSort === 'none') return [...SECTORS];
+  const sorted = [...SECTORS].sort((a, b) => {
+    const va = getAvg(a, currentSort);
+    const vb = getAvg(b, currentSort);
+    return sortAsc ? va - vb : vb - va;
+  });
+  return sorted;
+}
+
+function renderSectors() {
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+  getSortedSectors().forEach((sector, si) => {
+    const sectorEl = document.createElement('div');
+    sectorEl.className = 'sector';
+    sectorEl.innerHTML = `
+      <div class="sector-header" onclick="toggleSector(this)">
+        <div class="sector-left">
+          <span class="sector-idx">${String(si + 1).padStart(2, '0')}</span>
+          <span class="sector-name">${sector.name}</span>
+        </div>
+        <div class="sector-right">
+          <div class="ratings-mini">
+            <div class="rating-mini">
+              <div class="rating-mini-label">MKT</div>
+              ${makePips(sector.ratings.market, 'market')}
+            </div>
+            <div class="rating-mini">
+              <div class="rating-mini-label">FIT</div>
+              ${makePips(sector.ratings.feasibility, 'feasibility')}
+            </div>
+            <div class="rating-mini">
+              <div class="rating-mini-label">VOL</div>
+              ${makePips(sector.ratings.volume, 'volume')}
+            </div>
+          </div>
+          <div class="chevron">▶</div>
+        </div>
+      </div>
+      <div class="subsectors">
+        ${sector.subsectors.map((sub) => `
+          <div class="subsector">
+            <div class="subsector-header" onclick="toggleSubsector(this)">
+              <div class="subsector-name">${sub.name}</div>
+              <div class="ratings-mini">
+                <div class="rating-mini">
+                  <div class="rating-mini-label">MKT</div>
+                  ${makePips(sub.ratings.market, 'market')}
+                </div>
+                <div class="rating-mini">
+                  <div class="rating-mini-label">FIT</div>
+                  ${makePips(sub.ratings.feasibility, 'feasibility')}
+                </div>
+                <div class="rating-mini">
+                  <div class="rating-mini-label">VOL</div>
+                  ${makePips(sub.ratings.volume, 'volume')}
+                </div>
+              </div>
+            </div>
+            <div class="detail">
+              <div class="detail-grid">
+                <div class="detail-rating market-card">
+                  <div class="detail-rating-label market">Market Value / Margin</div>
+                  ${makePips(sub.ratings.market, 'market', 'lg')}
+                  <div class="rating-note">${sub.ratingNotes.market}</div>
+                </div>
+                <div class="detail-rating feasibility-card">
+                  <div class="detail-rating-label feasibility">Product Feasibility</div>
+                  ${makePips(sub.ratings.feasibility, 'feasibility', 'lg')}
+                  <div class="rating-note">${sub.ratingNotes.feasibility}</div>
+                </div>
+                <div class="detail-rating volume-card">
+                  <div class="detail-rating-label volume">Data Volume</div>
+                  ${makePips(sub.ratings.volume, 'volume', 'lg')}
+                  <div class="rating-note">${sub.ratingNotes.volume}</div>
+                </div>
+              </div>
+              <div class="detail-desc">${sub.desc}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    main.appendChild(sectorEl);
+  });
+}
+
+// ── DEEP DIVE DATA ────────────────────────────────────────
+const DEEP_DIVE = {
+  "Healthcare": {
+    "Radiology / Medical Imaging": {
+      market: "Radiology is the single largest segment of the medical AI market, with global spending on AI-assisted imaging projected to exceed $20B by the end of the decade. Hospital networks and radiology groups are under pressure to process higher volumes with fewer radiologists, creating strong pull for AI infrastructure. Kastoria enters this market at the infrastructure layer — not competing with AI model vendors, but enabling them — which means the addressable customer base includes both hospital IT departments and the AI companies selling into hospitals. Contract values are high, sales cycles are long, and switching costs once embedded are very significant.",
+      feasibility: "This is Kastoria's home market. The platform was built specifically to handle DICOM files, the universal standard for medical imaging data. Every feature — versioning, branching, audit trails, DICOMweb API exposure — was designed around radiology workflows. There is essentially zero new engineering required to operate here. The compliance frameworks (HIPAA, FDA 21 CFR) are already addressed. Kastoria can walk into a radiology AI conversation and answer every technical question from a position of complete readiness.",
+      volume: "Medical imaging is one of the most data-intensive sectors in existence. A single CT scan can be 500MB to 2GB. A large hospital network produces tens of thousands of studies per day. Research cohorts used for AI training routinely span hundreds of thousands of patients and can exceed dozens of terabytes. The multi-site, longitudinal nature of radiology datasets — where the same patient may have scans across years and institutions — makes versioning and lineage tracking not just useful but essential."
+    },
+    "Pathology": {
+      market: "Digital pathology is one of the fastest-growing segments in medical AI, driven by FDA clearances for AI-assisted cancer detection and a global shortage of pathologists. The transition from glass slides to digital whole-slide images is still underway at most institutions, meaning the infrastructure market is early and not yet crowded. AI companies building pathology models are actively seeking versioned dataset infrastructure. The market is smaller than radiology today but growing faster, with strong acquisition activity suggesting high enterprise valuations.",
+      feasibility: "Whole-slide imaging uses a DICOM extension that Kastoria's core DICOM handling can accommodate with moderate adaptation. The workflow — branching datasets by stain type, tissue origin, or clinical indication — maps naturally to Kastoria's branching model. The main engineering work involves handling the tile-based structure of whole-slide image files, which are accessed in pyramidal layers rather than as single objects. This is a well-understood problem and a manageable lift relative to the market opportunity.",
+      volume: "Whole-slide images are among the largest single-file objects in clinical medicine, typically ranging from 1GB to 4GB per slide at full resolution. A pathology AI training dataset spanning multiple cancer types and institutions can easily reach 50–100TB. Unlike radiology where compression is more accepted, pathology AI is highly sensitive to image quality, so lossless storage is preferred. Kastoria's deduplication via Merkle-tree storage becomes particularly valuable here, since many training iterations reuse overlapping slide sets."
+    },
+    "Ophthalmology": {
+      market: "Ophthalmology has produced some of the most commercially successful medical AI deployments to date — diabetic retinopathy screening tools are operating at scale globally. The market is more concentrated than radiology, with a smaller number of high-volume screening programs driving AI demand. Enterprise contract values are lower than radiology or pathology, but the repeatability of screening workflows creates strong recurring infrastructure demand. Emerging applications in glaucoma and AMD are expanding the addressable market.",
+      feasibility: "Retinal imaging devices largely output DICOM-compatible files, placing ophthalmology firmly within Kastoria's existing technical capabilities. OCT devices produce 3D volumetric scans that share structural similarities with radiology data, making the adaptation path well understood. The main consideration is the variety of proprietary device formats from manufacturers like Heidelberg, Zeiss, and Topcon, some of which require specific connectors. Overall this is a low-friction expansion from the radiology base.",
+      volume: "Ophthalmology datasets are moderate in size compared to radiology. A fundus photograph is typically 3–10MB; an OCT volume scan ranges from 50–300MB. However, population-scale screening programs involve millions of patient visits annually, accumulating to significant aggregate volumes. Longitudinal tracking of disease progression across years adds versioning complexity that Kastoria handles natively."
+    },
+    "Dermatology": {
+      market: "Dermatology AI has attracted significant consumer and clinical investment, driven by the visual nature of diagnosis and the global shortage of dermatologists. However, the enterprise market is more fragmented than radiology — customers range from hospital departments to consumer telehealth apps to device manufacturers. Average contract values are lower, and the buyer landscape requires more sales effort to navigate. The clearest enterprise opportunity is in clinical decision support for melanoma detection, where reimbursement pathways are becoming clearer.",
+      feasibility: "Dermatology imaging is less standardized than radiology. While DICOM has a dermoscopy extension, many clinical workflows still use standard JPEG or TIFF images captured by smartphones or dermatoscopes. This means Kastoria would need to support non-DICOM ingest pipelines for a meaningful portion of the market. The core versioning and audit trail value proposition still applies, but the integration surface is broader and less uniform than in radiology or pathology.",
+      volume: "Individual dermatology images are small — typically 2–10MB for clinical photographs. The volume story is driven by dataset breadth rather than file size: meaningful AI training requires tens to hundreds of thousands of labeled images across diverse skin tones and lesion types. This creates a wide but shallow data footprint — manageable for Kastoria, but less of a differentiator than in sectors where individual file sizes stress conventional storage."
+    },
+    "Cardiology Imaging": {
+      market: "Cardiac imaging is a high-priority area for hospital AI investment, driven by the global burden of cardiovascular disease and demonstrated AI improvements in echocardiogram interpretation. The market is concentrated among large academic medical centers and cardiology-focused AI vendors. Several companies have achieved FDA clearance for cardiac AI tools, creating pull for underlying infrastructure. Contract values are comparable to radiology, and the clinical urgency of cardiac diagnoses creates strong budget justification.",
+      feasibility: "Cardiac imaging is almost entirely DICOM-native, including echocardiography, cardiac MRI, and cardiac CT. Kastoria's existing architecture handles these directly. The one complexity is that cardiac echo studies include multi-frame video sequences that are larger than static images — but this is well within DICOM's specification. The audit trail requirements for cardiac AI are particularly strong given the life-critical nature of the applications, making Kastoria's immutable lineage tracking a direct feature match.",
+      volume: "Cardiac imaging studies are substantially larger than other radiology modalities due to the multi-frame video nature of echocardiography. A single echo study can range from 500MB to several gigabytes. Large cardiology AI training sets spanning diverse patient populations can easily reach 20–50TB. The combination of high file sizes and high clinical value per study makes this one of the strongest volume arguments within the healthcare sector."
+    }
+  },
+  "Public Sector & Defense": {
+    "Satellite Imagery & Intelligence": {
+      market: "Defense and intelligence contracts for geospatial AI infrastructure are among the largest in enterprise software. Multiyear government contracts routinely reach nine figures, and the pipeline is deep. The shift toward AI-assisted satellite imagery analysis for military reconnaissance and sanctions monitoring is creating demand for infrastructure that can version and prove the integrity of petabyte-scale archives. The main challenge is the long and complex procurement process, which can take years from initial contact to signed contract.",
+      feasibility: "This market requires meaningful engineering investment. Defense imagery uses specialized formats (NITF, GeoTIFF) and often requires air-gapped deployment with no internet connectivity. Kastoria's cloud-native architecture would need an on-premises deployment mode. However, the core value — Merkle-tree tamper evidence proving imagery has not been manipulated — is architecturally native and represents a genuinely unique capability that very few infrastructure vendors can offer. The fit is strong in principle; the engineering path is well-defined but requires investment.",
+      volume: "Satellite imagery archives are among the largest datasets on earth. A single commercial satellite can collect terabytes of imagery per day. National intelligence archives span decades and encompass petabytes of historical imagery. The versioning challenge is particularly acute because imagery is frequently re-processed with updated calibration, creating multiple versions of the same geographic area — exactly the use case Kastoria's branching model was designed for."
+    },
+    "Drone Surveillance": {
+      market: "The drone surveillance market spans military, border security, law enforcement, and infrastructure monitoring. Government contract values are high, particularly for persistent surveillance systems. The legal admissibility of drone footage in criminal and national security proceedings creates compliance-driven demand for tamper-evident storage that Kastoria can directly address. Commercial applications — monitoring critical infrastructure and crowd management — add a parallel civilian market with shorter sales cycles.",
+      feasibility: "Drone surveillance data presents format challenges: continuous video feeds in military standards (MISB/KLV) differ significantly from the still-image and DICOM-centric world Kastoria currently operates in. Handling high-bitrate continuous video at scale requires infrastructure decisions around chunking, indexing, and retrieval that differ from managing large static files. The tamper-evidence value proposition is directly applicable, but the engineering adaptation is moderate to significant.",
+      volume: "A single persistent surveillance drone operating at high resolution generates several terabytes of video per day. A fleet monitoring a national border can produce hundreds of terabytes daily. Long-term retention requirements — often mandated by law for evidence preservation — mean archives accumulate rapidly. This is one of the highest-volume use cases in the entire analysis, and Kastoria's deduplication architecture would provide meaningful cost advantages."
+    },
+    "Municipal Infrastructure Scanning": {
+      market: "Smart city infrastructure investment is growing globally, driven by aging physical assets and government mandates for condition monitoring. The addressable market for AI-assisted infrastructure inspection is substantial but fragmented across hundreds of municipal governments with varying budgets. Larger metropolitan areas and national infrastructure agencies are the most viable enterprise targets. The compliance angle — versioned inspection records to support regulatory reporting and legal liability — is a genuine budget driver.",
+      feasibility: "Municipal infrastructure scanning uses a mix of LiDAR point clouds, photogrammetry, and standard photography — formats that require new connectors but are well-documented. The workflows are less complex than defense or medical imaging, making this a more accessible adaptation target. The audit trail and versioning features map cleanly to infrastructure inspection use cases, where maintaining a timestamped, immutable history of asset condition is often legally required.",
+      volume: "City-scale infrastructure scanning produces moderate but growing data volumes. A full LiDAR scan of a major city's road network might produce 5–20TB. Regular re-inspection cadences — quarterly or annually for high-priority assets — cause archives to accumulate steadily. The volume is well within Kastoria's demonstrated capabilities, making this a lower-risk market entry from an infrastructure scaling perspective."
+    },
+    "Geospatial / Terrain Mapping": {
+      market: "The commercial geospatial data market is large and growing, driven by demand from autonomous vehicles, insurance, logistics, and government. Companies like Esri, HERE, and Maxar have large enterprise customer bases, but the underlying data infrastructure — particularly for versioned, reproducible map datasets — remains fragmented. The opportunity for Kastoria is at the data layer beneath these platforms, providing version control and lineage tracking that enables map data to be updated, branched, and rolled back with full provenance.",
+      feasibility: "Geospatial data uses well-documented open standards — GeoTIFF, Cloud Optimized GeoTIFF, WMTS — that are straightforward to implement. The conceptual model of branching and versioning a dataset over time maps directly to how map data evolves: a road changes, a new building appears, and the previous version needs to be preserved. This is among the cleaner adaptation paths outside of healthcare, requiring new format support but no fundamental architectural changes.",
+      volume: "Global map tile coverage at high resolution is one of the largest dataset categories in existence. A full-resolution global basemap can exceed multiple petabytes. Incremental update cadences — re-surveying changed areas, incorporating new satellite passes — generate continuous data inflow. The branching model is particularly valuable here: different customers may need different geographic versions (pre-construction vs. post-construction), which Kastoria can serve from a single deduplicated storage layer."
+    },
+    "Border Security": {
+      market: "Border security is a high-priority government spending area globally, with large national programs investing in sensor networks, biometric systems, and AI-assisted threat detection. Contract values are very high and tend to be long-term. The compliance requirements — chain of custody for evidence, audit trails for enforcement actions — are among the strictest in any government application. However, sales cycles are exceptionally long and require navigating multiple layers of government procurement.",
+      feasibility: "Border security systems combine biometric imagery, surveillance video, document scanning, and sensor data — requiring support for multiple specialized formats and strict security certifications. The compliance and classification requirements go beyond what Kastoria currently supports, requiring investment in government security certification processes. The value proposition is strong — tamper-evident audit trails for enforcement actions have direct legal value — but the deployment path is among the most demanding in this analysis.",
+      volume: "Major border crossing points process millions of travelers annually, each generating biometric captures, document images, and sensor data. Continuous surveillance feeds across thousands of kilometers of border add substantial video volume. Long-term retention mandates for law enforcement cause archives to grow steadily. The data sensitivity is very high, requiring infrastructure that can handle both scale and strict access control."
+    }
+  },
+  "Food Service & Supply Chain": {
+    "Meat & Poultry Processing": {
+      market: "Large meat and poultry processors like Tyson and JBS are significant investors in computer vision, driven by labor costs, food safety regulations, and yield optimization. The AI market for processing line inspection is growing, but buyers are highly cost-conscious and evaluate infrastructure primarily on ROI — measured in yield improvement or recall risk reduction. Contract values are meaningful but pricing pressure is higher than in healthcare or defense.",
+      feasibility: "Processing line vision systems use standard industrial camera interfaces and output standard image formats — a manageable adaptation from Kastoria's current capabilities. The core workflow — versioning defect datasets and enabling rollback when AI model performance degrades — maps naturally to processing line operations, where product mix and defect patterns change seasonally. The main integration challenge is connecting to existing plant automation systems and real-time camera networks.",
+      volume: "A large poultry processing facility might run 10–20 camera stations per line across multiple lines, generating hundreds of thousands of images per shift. At scale across multiple facilities, the training dataset for defect detection AI reaches tens of millions of labeled images. The continuous, high-throughput nature of the data makes efficient ingest critical. Kastoria's deduplication architecture provides meaningful storage cost reduction for datasets with many similar images."
+    },
+    "Fresh Produce QA": {
+      market: "Fresh produce grading generates large volumes of labeled defect imagery for AI training. However, the buyer base is fragmented and price-sensitive, with many smaller regional operators alongside large national players. The market opportunity is real but requires a volume-oriented sales approach. The seasonal nature of produce creates a natural versioning use case: a model trained on last year's strawberry crop may need recalibration for this year's harvest.",
+      feasibility: "Produce QA imaging uses relatively standard formats — RGB cameras outputting JPEG or PNG. The adaptation from Kastoria's current capabilities is modest. The seasonal versioning workflow — branching and comparing dataset vintages across harvest years — maps naturally to Kastoria's branching model. The main challenge is the diversity of produce types and the corresponding diversity of defect taxonomies across different crops and growing regions.",
+      volume: "Individual produce images are small, but the throughput of automated grading lines is very high — a single packing line can process thousands of items per minute. Seasonal volume spikes during harvest create infrastructure scaling requirements. The relatively small individual file sizes mean that even large aggregate datasets are manageable compared to sectors like satellite imagery or medical imaging."
+    },
+    "Packaged Goods Inspection": {
+      market: "Packaged goods inspection spans beverages, pharmaceuticals, packaged food, and personal care wherever vision systems verify labels, fill levels, and seal integrity. The market is large and stable, driven by regulatory requirements and retailer quality mandates. The compliance angle is particularly strong in regulated categories like OTC pharmaceuticals and infant formula, where inspection traceability is a regulatory requirement rather than a discretionary investment.",
+      feasibility: "Packaged goods inspection uses standard industrial vision interfaces and image formats, making the technical adaptation path straightforward. The versioning use case is clear: when a product reformulation or label change occurs, the inspection dataset needs to be branched and the old version preserved for regulatory traceability. Kastoria's audit trail capabilities align well with the traceability requirements of regulated consumer goods categories.",
+      volume: "High-speed packaging lines generate continuous image streams — a beverage filling line at 1,000 units per minute with 3–4 camera stations produces hundreds of millions of images per year. Individual image files are small and many are near-identical, making deduplication particularly effective. The aggregate training dataset for a multi-product inspection system is large in item count but moderate in total storage volume."
+    },
+    "Cold Chain Monitoring": {
+      market: "Cold chain visual monitoring is an emerging rather than established AI application. The market is smaller than line inspection applications and buyers are earlier in their AI adoption journey, making sales cycles longer and budgets less predictable. The opportunity exists but requires market development investment, making it a lower near-term priority relative to other food sector applications with more immediate enterprise demand.",
+      feasibility: "Cold chain monitoring uses thermal imaging (FLIR formats) alongside standard video, requiring new format support from Kastoria. The workflows are less standardized than production line inspection, and the distributed operational context — refrigerated vehicles and warehouses rather than centralized facilities — creates more complex deployment requirements. The core value proposition applies, but market maturity and technical requirements make this a lower-priority entry point.",
+      volume: "Cold chain monitoring generates relatively modest data volumes compared to production line inspection. Periodic snapshots of storage units and loading events — rather than continuous high-speed imaging — result in manageable dataset sizes. The volume argument for Kastoria is less compelling here than in other food sector applications, making the case for infrastructure investment harder to justify against the current market size."
+    }
+  },
+  "Agriculture": {
+    "Precision Farming (Multispectral Drone Imagery)": {
+      market: "Precision agriculture is one of the most active areas of ag-tech investment, with large agribusinesses, farm management software vendors, and drone service providers all building AI capabilities. Revenue models range from per-acre subscription services to enterprise contracts with large agribusinesses. The versioning use case — comparing this season's imagery against historical baselines to detect yield-impacting stress patterns — creates genuine recurring infrastructure demand that grows with the size of the managed farm portfolio.",
+      feasibility: "Multispectral drone imagery uses GeoTIFF and manufacturer-specific formats that are well-documented and technically accessible. The seasonal, geographically-organized structure of agricultural data maps naturally to Kastoria's branching model: each field, each season, and each flight can be a distinct branch with full lineage. The main adaptation work involves geospatial processing pipelines and integration with existing farm management platforms used by the ag-tech buyer base.",
+      volume: "A single multispectral drone flight over a large farm produces 10–50GB of raw imagery. An ag-tech company managing programs across thousands of farms accumulates several hundred terabytes annually. The multi-year longitudinal value of this data — comparing crop performance across seasons and climate conditions — makes long-term versioned retention particularly valuable, as older dataset vintages remain analytically relevant for AI model training."
+    },
+    "Crop Yield Analysis": {
+      market: "Crop yield prediction is a high-value application for commodity traders, agricultural lenders, and government food security agencies, in addition to farmers. AI models underpinning these tools require large, multi-year versioned datasets of satellite and drone imagery paired with ground-truth yield data. The market includes both direct-to-farmer tools and enterprise products sold to financial and government customers for risk management and policy purposes.",
+      feasibility: "Satellite imagery for crop analysis uses standardized formats (Sentinel-2, Landsat) that are publicly available and well-documented. The multi-year, multi-geography nature of yield analysis datasets is a strong fit for Kastoria's branching and versioning model. Adaptation work is moderate and well-defined, with the main challenge being building efficient spatial query capabilities for large geospatial archives spanning multiple growing seasons.",
+      volume: "Global crop monitoring at satellite resolution generates enormous datasets — the Sentinel-2 constellation alone produces terabytes of new imagery daily. An ag-tech platform managing yield prediction across a major agricultural region accumulates multi-petabyte archives over several years. Most applications work with pre-processed, clipped imagery rather than raw satellite scenes, bringing the practical working dataset size to a more manageable range of tens to hundreds of terabytes."
+    },
+    "Livestock Monitoring": {
+      market: "AI-assisted livestock monitoring is an emerging market with genuine potential but limited current enterprise scale. The largest opportunity is in industrial feedlots and integrated poultry and pork operations, where margins are thin and operational efficiency gains are highly valued. The market is earlier-stage than crop-focused ag-tech, with fewer established AI vendors creating the infrastructure demand that would pull in Kastoria at scale.",
+      feasibility: "Livestock monitoring uses standard video and thermal imaging formats that are not technically challenging for Kastoria to support. However, the operational context — large outdoor areas with varying lighting and weather — creates AI training dataset requirements that differ from structured, repeatable imaging workflows. The versioning use case is real but less acute than in crop monitoring, where seasonal dataset branching is a core operational need.",
+      volume: "Livestock monitoring generates continuous video streams from barn and feedlot cameras, but frame capture rates for AI analysis are typically much lower than production line inspection. The net data volume is moderate — manageable for Kastoria but not a compelling scale argument for infrastructure investment relative to other markets with higher per-unit file sizes."
+    },
+    "Soil & Land Survey": {
+      market: "Soil and land survey data supports precision fertilization, carbon credit verification, land use compliance, and infrastructure planning. The carbon credit verification market in particular is creating new demand for versioned, auditable land survey data with tamper-evident provenance — a direct fit for Kastoria's architecture. Buyers include large agribusinesses, government land management agencies, and increasingly carbon market participants.",
+      feasibility: "Soil and land surveys use LiDAR point clouds, hyperspectral imagery, and GeoTIFF formats that require new connectors but are well-documented. The audit trail use case — proving that a carbon credit is based on accurately measured and unmodified survey data — is a natural fit for Kastoria's Merkle-tree provenance model. The main challenge is the diversity of survey instrument formats across different measurement providers.",
+      volume: "A national-scale soil survey program produces datasets in the tens to hundreds of terabytes range. Repeat survey programs — re-measuring the same land areas annually to track carbon sequestration — create versioned archive growth that compounds over time. The data volumes are significant but not at the extreme scale of satellite imagery or industrial inspection applications."
+    }
+  },
+  "Energy — Renewables": {
+    "Solar Farm Inspection": {
+      market: "The global solar fleet is growing rapidly, and with it the market for drone-based thermal inspection to identify underperforming panels and micro-cracks. Large solar operators are moving from manual to systematic AI-assisted inspection programs. The ROI case is strong: identifying and repairing a small percentage of underperforming panels on a large farm can recover millions in annual generation. Vendors who provide versioned, comparative inspection archives are well-positioned as the market matures.",
+      feasibility: "Solar inspection uses thermal drone imagery (FLIR formats) alongside RGB photography. Thermal format support requires new connectors, but the formats are well-documented. The versioning use case — comparing this year's inspection against last year's to identify newly degraded panels — is a natural fit. The main integration challenge is connecting Kastoria to drone flight management platforms and solar asset management systems used by large operators.",
+      volume: "A single utility-scale solar farm inspection flight produces 20–100GB of thermal and RGB imagery. A large operator managing a portfolio of farms across multiple countries generates several terabytes of inspection data per cycle. Annual or semi-annual inspection cadences cause archives to grow steadily. The longitudinal comparison value — tracking panel degradation over years — makes long-term retention and versioning particularly valuable."
+    },
+    "Wind Turbine Stress Testing": {
+      market: "Wind turbine blade inspection is a multi-billion dollar global services market, with a growing shift from manual rope-access to drone-based AI inspection. Blade damage is a primary cause of unplanned downtime in wind farms, and early AI-assisted detection has a clear, measurable ROI. Large wind operators and O&M service providers are the primary buyers. The market is growing rapidly as the global wind fleet ages and blade replacement costs increase.",
+      feasibility: "Wind turbine inspection uses RGB and thermal drone imagery in standard formats, making the technical adaptation from Kastoria's current capabilities relatively straightforward. The per-asset versioning use case is particularly compelling: each turbine has its own inspection history, and damage progression can be tracked across inspections to predict failure. This maps naturally to Kastoria's branching model where each turbine is essentially its own versioned dataset.",
+      volume: "A single wind turbine inspection produces 5–20GB of imagery across multiple blade surfaces. A large wind farm with 100+ turbines generates hundreds of gigabytes per inspection cycle. Fleet-level programs across multiple farms produce several terabytes per round. The long asset lifetimes of wind turbines — 20–25 years — mean that inspection archives accumulate to significant volumes over the operational life of a fleet."
+    },
+    "Hydroelectric Infrastructure Monitoring": {
+      market: "Hydroelectric facilities represent some of the highest-value physical assets in the energy sector, and their inspection programs reflect this. Dam inspections and turbine assessments are subject to strict regulatory requirements in most jurisdictions. The AI market is smaller than solar or wind — there are fewer facilities globally — but average contract values are very high, and regulatory compliance creates non-discretionary demand.",
+      feasibility: "Hydroelectric inspection uses standard photography, thermal imaging, and underwater sonar for submerged components. Standard and thermal formats are accessible; underwater sonar imaging is a more specialized domain. The regulatory audit trail requirements for dam safety are very strong, making Kastoria's immutable record-keeping a genuine differentiator. This is a compliance-first market where the architecture fit is excellent but market size is limited.",
+      volume: "Hydroelectric inspection generates moderate data volumes. A comprehensive dam and penstock inspection might produce 1–5TB of imagery and sensor data. The periodic inspection cadence results in steady archive growth. The relatively modest volume makes this a lower infrastructure investment argument, but the high compliance value per record more than compensates for the smaller market size."
+    }
+  },
+  "Energy — Grid Infrastructure": {
+    "Power Line Inspection": {
+      market: "Electric utilities globally are under regulatory pressure to improve network reliability and safety, driving investment in AI-assisted inspection. Drone and helicopter imagery is increasingly replacing manual patrol, and AI models detecting vegetation encroachment and hardware anomalies are seeing rapid adoption. The addressable market is large — millions of kilometers of power lines globally — and compliance-driven utility spending makes budgets relatively predictable.",
+      feasibility: "Power line inspection uses RGB and thermal imagery alongside LiDAR for vegetation analysis. The imagery formats are standard and accessible; LiDAR support requires a new connector. The versioning use case is strong: utilities need a compliance-grade history of every span's inspection status, with clear lineage from raw imagery to detected anomaly to work order. This maps directly to Kastoria's audit trail capabilities and existing feature set.",
+      volume: "Network-scale power line inspection programs produce very large datasets. A national utility inspecting thousands of kilometers of transmission lines generates hundreds of terabytes of imagery and LiDAR data per cycle. The regulatory requirement to retain inspection records for 10+ years causes archives to accumulate to petabyte scale over time. This is a strong volume argument for infrastructure investment, given the compliance obligation to maintain data integrity."
+    },
+    "Substation Visual Compliance": {
+      market: "Substation visual inspection is a mandatory activity for electric utilities under NERC CIP and equivalent regulatory frameworks. The AI market for substation inspection is smaller than line inspection but highly compliance-driven, meaning budget is available regardless of economic conditions. Buyers are regulated utilities with established procurement processes and long vendor relationships, making this a predictable if slow-moving market.",
+      feasibility: "Substation inspection uses thermal and RGB imaging in standard formats. The NERC CIP compliance requirement — maintaining an auditable, tamper-evident record of every inspection — is a direct architectural match for Kastoria. The adaptation work is modest, and the compliance positioning is one of the clearest product-market fit arguments in the energy sector. This requires minimal new engineering while addressing a genuine and non-discretionary compliance need.",
+      volume: "A large utility managing thousands of substations and required to inspect each one regularly generates terabytes of inspection data annually. The 10+ year retention requirement under compliance frameworks means archives grow steadily to very significant sizes. Individual substation inspections are modest in volume, but the cumulative network-wide archive represents a substantial long-term data management challenge."
+    },
+    "Nuclear Facility Auditing": {
+      market: "Nuclear facilities have the most stringent inspection record requirements on earth. Records must be retained for the operational life of the facility — potentially 60+ years — with absolute chain of custody and tamper evidence. The number of nuclear facilities globally is small, but average contract values are extremely high and switching costs once embedded are enormous. Kastoria's Merkle-tree immutability is uniquely aligned with the evidentiary requirements of nuclear regulatory compliance.",
+      feasibility: "The core compliance requirement — that every inspection image can be proven unmodified with cryptographic certainty — is exactly what Kastoria's architecture provides natively. The main path to market is the regulatory qualification process: nuclear vendors must be approved by the NRC or equivalent regulator, which is a multi-year effort. The technical fit is excellent; the market access path requires dedicated compliance investment. This is a high-value, long-horizon market entry strategy.",
+      volume: "Nuclear inspection programs are periodic rather than continuous, but each comprehensive cycle is substantial — thousands of images and radiation survey data across complex facility structures. Long retention mandates mean archives from facility commissioning through decommissioning span decades. The data integrity requirements make volume management a secondary concern to provenance — which is Kastoria's strongest architectural differentiator."
+    }
+  },
+  "Oil & Gas": {
+    "Seismic Imaging & Geological Survey": {
+      market: "Seismic data management is one of the most valuable data infrastructure problems in the energy industry. Exploration companies spend hundreds of millions on seismic surveys and maintain archives worth billions in proprietary geological knowledge. AI-driven seismic interpretation requires reproducible, versioned access to datasets across multiple processing iterations. The market for modern seismic data infrastructure is large, underserved, and populated by buyers with very high willingness to pay.",
+      feasibility: "Seismic data shares fundamental structural characteristics with medical imaging: extreme file sizes, 3D spatial organization, specialized viewers, and the need for reproducible dataset versioning. The SEG-Y format is to seismic data what DICOM is to medical imaging — a universal standard. Kastoria's architecture translates directly to this domain with format adapter work rather than fundamental redesign. This is the single strongest cross-industry expansion argument in the entire analysis.",
+      volume: "A single 3D seismic survey over a large offshore block can produce 5–50TB of raw data. Processing iterations — applying different velocity models and noise reduction methods — create multiple derivative versions of the same survey, each needing independent storage and versioning. Large E&P companies maintain seismic archives spanning decades and multiple geographic basins, with total portfolio sizes in the petabyte range."
+    },
+    "Pipeline Inspection": {
+      market: "Pipeline integrity management is a non-negotiable regulatory requirement for oil and gas operators. In-line inspection programs are mandated by regulatory agencies in most jurisdictions, and data must be retained with full chain of custody for regulatory reporting and incident investigation. AI is increasingly used to analyze inspection data and predict future defect growth, creating demand for infrastructure that can manage versioned inspection archives.",
+      feasibility: "Pipeline inspection data comes from in-line tools that output proprietary formats specific to major vendors like ROSEN, TDW, and Baker Hughes. These proprietary formats are a significant integration challenge — unlike DICOM or SEG-Y, there is no universal standard, and each vendor's data requires a specific connector. The compliance and audit trail value proposition is strong, but the format fragmentation makes the technical path more complex than other energy sectors.",
+      volume: "A single ILI run on a major pipeline produces several hundred gigabytes of inspection data. A large pipeline operator managing thousands of kilometers generates terabytes annually. Regulatory retention requirements — typically the operational life of the pipeline — result in very large archives. The combination of high volume, long retention, and strict chain-of-custody requirements makes this a compelling infrastructure use case despite format integration challenges."
+    },
+    "Offshore Rig Monitoring": {
+      market: "Offshore oil and gas facilities represent some of the highest-value and highest-risk assets in the energy sector. AI-assisted anomaly detection from visual inspection data is seeing growing investment as operators seek to reduce costly unplanned downtime. The market is concentrated among major international oil companies and large independent operators, with high contract values and long relationships. Safety and regulatory compliance are primary purchase drivers.",
+      feasibility: "Offshore rig monitoring combines topside RGB and thermal inspection with subsea video from ROVs and specialized sonar. Topside formats are standard and accessible; subsea sonar is a more specialized domain. The compliance requirement — maintaining a defensible, auditable record of every inspection for regulatory and insurance purposes — is a strong fit for Kastoria. Edge computing considerations for data capture in offshore environments may add deployment complexity.",
+      volume: "A comprehensive offshore facility inspection produces substantial volumes — easily several terabytes per full inspection cycle. Continuous topside monitoring and ROV operations during maintenance campaigns add ongoing data generation between scheduled inspections. Regulatory retention requirements for offshore safety data are very long, resulting in significant archive accumulation over a facility's operational life."
+    }
+  },
+  "Manufacturing & Logistics": {
+    "Semiconductor Fabrication (AOI)": {
+      market: "Semiconductor fabrication is among the most data-intensive and highest-value manufacturing markets. AOI generates millions of high-resolution images per line per day, and AI models analyzing this data for defect detection are critical to yield improvement — each percentage point of yield improvement is worth millions at scale. Major semiconductor companies invest heavily in data infrastructure, and the market for versioned inspection data management is large, growing, and populated by buyers with very significant budgets.",
+      feasibility: "Semiconductor inspection uses specialized camera systems and proprietary formats from vendors like KLA and Camtek, alongside standard TIFF for processed images. Proprietary format integration is a significant challenge, as fab equipment vendors are protective of their data APIs. However, the workflow — branching datasets when a new defect class emerges, rolling back when process changes degrade model performance — is an exact match for Kastoria's capabilities. Entry requires investment in fab equipment integration.",
+      volume: "A single semiconductor fab running multiple inspection tools generates millions of images per day, each a high-resolution TIFF of 5–50MB. Daily data generation per fab can reach hundreds of terabytes. Training datasets for yield prediction AI span billions of images across multiple process generations. This is the highest-volume manufacturing use case in the entire analysis and one of the strongest arguments for Kastoria's deduplication and efficient versioning architecture."
+    },
+    "Automotive Assembly Inspection": {
+      market: "AI-based vision inspection for paint defects, weld quality, and dimensional verification is increasingly standard in new automotive plant deployments. The IATF 16949 quality standard creates compliance-driven demand for inspection traceability — including the ability to audit which version of an AI model approved a given vehicle, and what training data that model was built on. This liability-driven use case is a strong, differentiated fit for Kastoria beyond basic inspection infrastructure.",
+      feasibility: "Automotive inspection uses standard industrial vision interfaces alongside proprietary plant automation systems. The compliance traceability use case maps cleanly to existing features. The main integration challenge is connecting to plant MES and quality management systems, which are deeply embedded in automotive manufacturing operations and involve long integration timelines with multiple stakeholders across IT and engineering departments.",
+      volume: "A large automotive assembly plant generates hundreds of millions of images annually across multiple inspection stations. The compliance requirement to retain inspection records for vehicle lifetime — typically 10–15 years post-sale — creates long-term archive growth that makes efficient, versioned storage infrastructure essential. Training datasets for automotive defect detection AI accumulate to tens of terabytes across multiple model years and plant configurations."
+    },
+    "Aerospace Component QA": {
+      market: "Aerospace manufacturing has the strictest quality and traceability requirements of any manufacturing sector. Every component must have complete inspection documentation traceable back to raw material, retained for the aircraft's life — potentially 30+ years. AI-assisted inspection using X-ray, CT, and visual imaging is growing rapidly. The compliance and liability angle makes budget availability relatively insensitive to economic cycles, creating a stable and high-value demand profile.",
+      feasibility: "Industrial non-destructive testing uses DICONDE — essentially DICOM adapted for industrial applications. This is the most direct technical bridge from Kastoria's existing capabilities of any cross-industry expansion in this analysis. The format adaptation is minimal, the compliance framework is structurally similar to healthcare, and the audit trail requirements map directly to Kastoria's immutable record-keeping. This is arguably the easiest high-value market expansion outside of healthcare.",
+      volume: "Aerospace inspection generates relatively modest volumes compared to semiconductor or automotive, but extremely high value per record. A single CT scan of a turbine blade can be several gigabytes. A comprehensive inspection program for a new aircraft type spanning thousands of components produces tens of terabytes. The 30+ year retention requirement means inspection archives from current programs will still be accessed decades from now, making data integrity and format longevity critical."
+    },
+    "Warehouse & Fulfillment Vision Systems": {
+      market: "The rapid growth of e-commerce has driven massive investment in warehouse automation, including computer vision for robotic picking, damage detection, and inventory management. AI models require continuous retraining as new SKUs are introduced and operational conditions change. The market is large and growing, but highly competitive, with several well-funded startups and large logistics technology companies active in the space, creating pricing pressure.",
+      feasibility: "Warehouse vision systems use standard image formats alongside depth camera data and robot operating system (ROS) sensor streams. Standard image formats are accessible; depth and ROS format support requires new connectors. The dataset versioning use case — branching by product category or facility configuration — maps well to Kastoria's model. The main challenge is the very high volume, real-time nature of warehouse data, which requires high-throughput ingest pipelines beyond current healthcare application demands.",
+      volume: "A large fulfillment center with multiple camera stations generates tens of millions of images per day. Fleet-scale deployments across dozens of facilities create very high aggregate volumes. The combination of high throughput and large SKU diversity makes efficient storage and retrieval infrastructure critical. Kastoria's deduplication would provide meaningful cost savings given the high proportion of visually similar images across product categories."
+    }
+  },
+  "Pharmaceutical Manufacturing": {
+    "Drug Production Line Inspection": {
+      market: "FDA 21 CFR Part 11 mandates electronic record integrity for all inspection data used in pharmaceutical batch release decisions. AI-assisted inspection for particulate matter, fill level, and label verification is increasingly replacing manual inspection, but regulatory requirements that AI systems be validated and training data be traceable creates strong demand for infrastructure Kastoria can provide. Contract values are high, and pharma companies have large quality IT budgets with non-discretionary compliance spend.",
+      feasibility: "The regulatory framework for pharmaceutical manufacturing inspection — FDA 21 CFR Part 11 — is structurally adjacent to the healthcare compliance frameworks Kastoria already satisfies. The core requirements (audit trail, electronic record integrity, access control) map directly to existing features. Image formats are standard industrial formats — a manageable adaptation. This is one of the lowest-friction high-value expansions available to Kastoria, requiring primarily regulatory positioning work rather than significant engineering investment.",
+      volume: "High-speed pharmaceutical filling lines inspecting every vial at 400 units per minute generate hundreds of millions of inspection images per year. The regulatory requirement to retain batch records for the product shelf life plus several years results in large, long-lived archives. The compliance obligation makes this a non-discretionary infrastructure investment, reducing price sensitivity compared to markets where inspection is primarily cost-driven."
+    },
+    "Packaging Compliance Imaging": {
+      market: "The EU Falsified Medicines Directive and US Drug Supply Chain Security Act both mandate track-and-trace systems requiring imaging and verification at each packaging step. This regulatory mandate creates non-discretionary demand for inspection infrastructure with full audit trails. The market spans branded pharmaceuticals, generics, and medical devices, with compliance obligations shared across the supply chain from manufacturer to dispenser.",
+      feasibility: "Pharmaceutical packaging inspection uses standard industrial camera interfaces and GS1 serialization standards that are well-documented and accessible. The audit trail and tamper-evidence requirements are a direct architectural match for Kastoria. The versioning use case is clear: when a label is updated or a serialization range changes, the inspection dataset needs to be branched and both versions retained for regulatory traceability — a native Kastoria capability.",
+      volume: "Global pharmaceutical packaging lines operating across many SKUs generate billions of inspection records annually. Regulatory retention requirements — product shelf life plus 1–2 years — mean active archives span multiple years. The combination of high volume and strict retention mandates makes efficient, compliant storage infrastructure essential. Kastoria's deduplication provides meaningful cost reduction for archives with high proportions of compliant (near-identical) inspection images."
+    },
+    "Clinical Trial Visual Data": {
+      market: "Contract Research Organizations and pharmaceutical sponsors must maintain complete, auditable imaging archives for FDA submission. Any data integrity issue can invalidate a trial. The cost of a failed or delayed regulatory submission far exceeds the cost of best-in-class data infrastructure, making this a high-willingness-to-pay market. CROs are sophisticated buyers with established technology evaluation processes and strong preferences for validated, compliant solutions.",
+      feasibility: "Clinical trial imaging is substantially DICOM-native, particularly for medical imaging endpoints. The regulatory requirements — FDA 21 CFR Part 11, ICH E6 GCP guidelines — are structurally identical to the healthcare compliance frameworks Kastoria already satisfies. This is the closest possible expansion to Kastoria's existing market: same regulatory framework, same file formats, same buyer sophistication. The only meaningful difference is the clinical trial operational context and integration requirements.",
+      volume: "Individual clinical trials vary widely in imaging volume — from a small Phase II trial with a few hundred patient visits to a large Phase III trial with thousands across multiple time points. A large imaging-intensive trial might produce 5–20TB of DICOM data. CROs managing portfolios of concurrent trials accumulate substantial aggregate archives. Regulatory retention requirements post-approval mean trial imaging archives must be maintained for decades."
+    }
+  },
+  "Insurance (Property & Casualty)": {
+    "Drone-Based Property Damage Assessment": {
+      market: "Rising claim volumes from climate-driven disasters and policyholder expectations for faster settlement are driving significant investment in AI-assisted damage assessment. Drone-based imagery processed by AI can reduce field adjuster deployment by orders of magnitude, providing faster settlements at lower cost. Major insurers and managing general agents are active buyers, and the ROI case is well-established with demonstrable reduction in claims processing time and cost.",
+      feasibility: "Post-disaster drone imagery uses standard GeoTIFF and JPEG formats with GPS metadata — formats that are technically accessible for Kastoria. The tamper-evidence value proposition is particularly strong here: in disputed claims and litigation, the ability to cryptographically prove that assessment imagery has not been altered is directly valuable as legal evidence. The main integration challenge is connecting Kastoria to claims management systems and scaling ingest capacity during post-disaster deployment surges.",
+      volume: "A major catastrophic event — hurricane, wildfire, flood — can trigger tens of thousands of drone assessment flights within days, generating hundreds of terabytes of imagery. The surge nature of post-disaster deployment creates infrastructure scaling requirements that differ from steady-state operations. Archive retention for completed claims typically spans 7–10 years for litigation protection, creating a substantial long-term archive management requirement."
+    },
+    "Satellite Imagery for Catastrophe Modeling": {
+      market: "Reinsurance and catastrophe modeling is a high-value, analytically sophisticated market where data reproducibility is paramount. Cat modeling firms and reinsurers like Munich Re and Swiss Re invest heavily in geospatial data infrastructure for the probabilistic models that underpin global reinsurance pricing. Solvency II and equivalent regulatory frameworks require that catastrophe model inputs be auditable and reproducible — a direct compliance driver for versioned imagery infrastructure.",
+      feasibility: "Catastrophe modeling uses Cloud Optimized GeoTIFF, STAC catalogs, and standard satellite imagery formats — well-documented and technically accessible for Kastoria. The reproducibility requirement — that a model run can be exactly reproduced from the same input data — is architecturally native to Kastoria's versioning model. The main adaptation work involves building efficient spatial query capabilities to support the large-area, multi-temporal queries that catastrophe modeling workflows require.",
+      volume: "Global satellite imagery archives used for catastrophe exposure modeling span petabytes. Regular updates to capture post-event changes, urban growth, and vegetation dynamics add ongoing data volume. The multi-hazard, multi-region nature of global cat modeling means datasets span diverse geographies and imaging sources. Kastoria's deduplication would provide substantial storage savings for archives with high spatial overlap between successive satellite passes."
+    },
+    "Fraud Detection Visual Datasets": {
+      market: "Insurance fraud is a multi-billion dollar problem across property, casualty, and health lines. Visual evidence — staged accident scenes, fraudulent damage claims, manipulated imagery — is increasingly central to fraud detection workflows. The tamper-evidence angle is particularly compelling: Kastoria's Merkle-tree provenance can establish chain of custody for evidence imagery used in fraud prosecution, providing direct legal value beyond the AI training infrastructure use case.",
+      feasibility: "Fraud detection imagery uses standard JPEG and PNG formats from smartphones and dashcams — technically straightforward for Kastoria. The chain-of-custody value proposition is a direct feature match: prosecutors require that evidence imagery be demonstrably unmodified from capture to courtroom, and Kastoria's immutable audit trail provides this natively. The main adaptation work involves integrating with claims management and fraud investigation platforms.",
+      volume: "Insurance fraud detection operates on claim image libraries that are large in item count but moderate in individual file size — smartphone photos and dashcam footage are compact compared to medical or satellite imagery. A large insurer's fraud detection training dataset might span millions of claim images totaling tens of terabytes. The relatively modest volume makes this a lower infrastructure investment argument, but the compliance and legal value per record is high."
+    }
+  },
+  "Autonomous Vehicles": {
+    "Self-Driving Training Data Management": {
+      market: "AV development programs represent some of the largest AI training data investments in history. Companies like Waymo, Cruise, and Mobileye generate petabytes of sensor data monthly. The infrastructure challenge of managing, versioning, and serving this data to training pipelines is a major operational cost and bottleneck. The ability to branch training datasets for specific scenarios — rain, construction, night driving — and roll back when model performance regresses is a critical unmet need in the AV stack.",
+      feasibility: "AV training data management requires support for ROS bag format, nuScenes, KITTI, and similar AV-specific formats that are entirely different from Kastoria's current DICOM-centric world. The architectural concepts translate — branching, versioning, lineage tracking — but implementation requires substantial new engineering investment. The market opportunity is very large, but entry requires a dedicated investment in AV format support and high-throughput ingest pipelines for continuous fleet data ingestion.",
+      volume: "A single AV data collection vehicle generates 1–4TB of raw sensor data per day of driving. A fleet of 100 vehicles operating across multiple cities produces hundreds of terabytes daily. Training dataset curation reduces working dataset sizes, but the raw archive and curated training sets together constitute some of the largest AI datasets in existence. Kastoria's deduplication and efficient versioning architecture would provide significant infrastructure cost savings at this scale."
+    },
+    "LiDAR & Radar Dataset Versioning": {
+      market: "LiDAR and radar perception are foundational to AV safety, and the training datasets for these modalities are among the most valuable proprietary assets in the industry. Companies invest heavily in diverse, high-quality 3D sensor datasets covering rare but safety-critical scenarios. Versioned, reproducible access is essential for the iterative model development cycles that AV programs run continuously, making data infrastructure a strategic rather than merely operational investment.",
+      feasibility: "3D point cloud data from LiDAR uses PCD, LAS/LAZ, and AV-specific formats that require significant new engineering from Kastoria. While the spatial structure of LiDAR data has some analogies to 3D medical imaging, the file formats, tooling ecosystem, and data volumes are entirely different. This is the highest-engineering-lift expansion in the entire analysis, requiring deep investment in 3D sensor data infrastructure before Kastoria can credibly compete in this space.",
+      volume: "LiDAR produces very large point cloud files — a single 10Hz scan at full resolution is 10–50MB, generating 600MB to 3GB per minute of driving. Continuous fleet-scale data collection results in raw archives in the hundreds of petabytes for mature AV programs. Even curated training datasets for specific scenarios are measured in multiple terabytes. This is the highest volume use case in the analysis, making efficient storage and deduplication infrastructure not just valuable but essential."
+    },
+    "Fleet Dashcam Data Archiving": {
+      market: "Commercial fleet operators — trucking companies, bus operators, delivery fleets — are deploying dashcams at scale for insurance, safety coaching, and regulatory compliance. The AI market for driver behavior analysis and incident reconstruction is growing rapidly. Insurers offering usage-based insurance to commercial fleets are a significant demand driver for versioned, tamper-evident dashcam archives. The market is large, accessible, and has shorter sales cycles than the core AV development market.",
+      feasibility: "Fleet dashcam data is stored in standard video formats (H.264/265, MP4) that differ from Kastoria's current image-centric capabilities but are widely used and well-documented. The tamper-evidence value proposition — proving that incident footage has not been edited for insurance or legal purposes — is directly applicable and maps to Kastoria's core architecture. The main technical challenge is building efficient video ingest and retrieval pipelines beyond current capabilities.",
+      volume: "A commercial fleet vehicle running a continuous dashcam generates 5–20GB of video per day. A large trucking operator with thousands of vehicles produces tens of terabytes of dashcam footage daily. Retention requirements for insurance and legal purposes typically span 30–90 days for continuous footage, with incident clips retained much longer. The high volume and relatively short retention window for bulk footage makes efficient ingest and tiered storage architecture important."
+    }
+  },
+  "Retail & E-commerce": {
+    "Shelf Monitoring & Inventory Vision": {
+      market: "Large retailers are deploying computer vision at scale for shelf monitoring, planogram compliance, and out-of-stock detection. AI models require continuous retraining as product assortments change, making versioned training data infrastructure a recurring operational need. However, the buyer landscape is cost-sensitive — retail margins are thin — and technology evaluation is often driven by conservative IT departments rather than AI teams with high willingness to pay for best-in-class solutions.",
+      feasibility: "Retail shelf monitoring uses standard JPEG and PNG images from ceiling-mounted cameras. The image formats are technically accessible for Kastoria. However, the retail technology stack differs significantly from the healthcare and industrial environments where Kastoria's architecture is most native, requiring significant integration work with retail-specific platforms and specialist vision analytics vendors. The ROI case is harder to articulate than in compliance-driven markets.",
+      volume: "A large supermarket chain deploying cameras across thousands of stores generates millions of images per day across the network. Individual retail camera images are small, and the high proportion of near-duplicate images (shelves change slowly) makes deduplication very effective. The aggregate storage footprint is large in item count but moderate in total bytes, making this a manageable but not particularly compelling scale argument for infrastructure investment."
+    },
+    "Loss Prevention Computer Vision": {
+      market: "AI-based loss prevention is a growing market driven by rising retail theft rates. The evidentiary angle is important: AI-generated incident alerts need supporting imagery that is demonstrably unmodified for use in prosecution. This chain-of-custody requirement is a direct fit for Kastoria's tamper-evidence capabilities. Buyers include large retailers and security integrators. The market is growing but competitive, with multiple established video analytics vendors already serving this space.",
+      feasibility: "Loss prevention systems use continuous video feeds in standard H.264/265 formats alongside JPEG snapshot captures. Video format support represents new territory for Kastoria beyond its current image-centric capabilities. Integration with video management systems — the software layer managing retail camera networks — is required and involves working with established platforms from vendors like Milestone and Genetec. The adaptation path is moderate but well-defined.",
+      volume: "A large retail chain with continuous video across thousands of stores generates enormous raw video volumes. The operationally relevant data — incident clips and evidence imagery — is much smaller. AI-curated datasets for loss prevention model training consist primarily of labeled incident clips and contextual frames, totaling tens to hundreds of terabytes for a large operator. Long-term retention of evidence for prosecution purposes can extend to several years."
+    },
+    "Product Imagery QA": {
+      market: "E-commerce platforms and brands require large volumes of consistent product photography across millions of SKUs. AI-based image QA for color accuracy, background compliance, and regulatory labeling is increasingly automated at scale. The market spans large e-commerce platforms and major consumer brands. Contract values are lower than industrial or healthcare applications, and the buyer base is more fragmented, making sales efficiency challenging relative to higher-value segments.",
+      feasibility: "Product photography QA uses standard JPEG, PNG, and TIFF formats — technically straightforward for Kastoria. The versioning use case is clear: when product formulation or packaging changes, both old and new imagery need to be maintained with full lineage for regulatory and brand compliance purposes. The adaptation from Kastoria's current capabilities is minimal, making this one of the technically easier expansions in the analysis, though market value is lower than other accessible markets.",
+      volume: "Large e-commerce platforms manage image libraries spanning hundreds of millions of product SKUs, with multiple images per product. New product introductions and seasonal assortment changes drive continuous image volume growth. Individual product images are small — typically 1–10MB — but total library scale is substantial. The compliance and brand consistency use case creates demand for version history rather than just current imagery, adding to the archive footprint."
+    }
+  },
+  "Geospatial / Mapping": {
+    "Commercial Mapping (HERE, Esri)": {
+      market: "Commercial mapping platforms collectively manage global datasets updated continuously from satellite, aerial, and street-level sources. The versioning problem — tracking how the world changes over time and enabling reproducible analysis — is a genuine unsolved infrastructure challenge at this scale. Companies like HERE, Esri, and Maxar have large enterprise customer bases and significant data infrastructure budgets. The opportunity for Kastoria is at the data layer beneath these platforms.",
+      feasibility: "Commercial mapping uses Cloud Optimized GeoTIFF, vector tile formats, and WMTS standards — all well-documented and technically accessible. The branching model maps naturally to map data workflows: a road update or new building can be managed as a branch with full lineage back to source imagery. This is among the cleaner technical adaptation paths in the cross-industry analysis, requiring format connectors but no fundamental architectural changes to Kastoria's core.",
+      volume: "Global high-resolution map coverage is one of the largest dataset categories in existence. A full-resolution global imagery basemap at 30cm resolution would exceed multiple petabytes. Continuous update cycles incorporating new satellite passes and street-level survey data generate terabytes of new and modified data daily. Kastoria's deduplication would provide substantial storage efficiency gains for archives with extremely high spatial overlap between successive geographic versions."
+    },
+    "Government Geological Surveys": {
+      market: "National geological survey agencies maintain some of the largest public geospatial datasets in the world covering elevation models, geological maps, mineral assessments, and hazard data. Budget cycles are driven by government appropriations, making contract values stable but growth limited. The scientific reproducibility requirement — that published analyses can be exactly reproduced from archived data — is a strong driver for versioned data infrastructure aligned with open science mandates.",
+      feasibility: "Geological survey data uses GeoTIFF for imagery, LAS/LAZ for LiDAR, and scientific formats like NetCDF and HDF5 for multi-dimensional datasets. NetCDF and HDF5 represent new domains for Kastoria requiring dedicated connectors, but both are well-documented open standards. The scientific reproducibility use case maps directly to Kastoria's versioning model — the ability to recreate the exact dataset state used for a published analysis is a fundamental scientific requirement.",
+      volume: "National-scale geological survey archives are petabyte-scale. A comprehensive national LiDAR coverage program produces hundreds of terabytes per update cycle. Multi-decade archives of elevation, imagery, and geophysical data accumulate to very large volumes. The scientific requirement to maintain historical states means archives grow monotonically without significant data expiration, making efficient deduplication and storage architecture essential for long-term program management."
+    },
+    "Urban Planning & Smart City Imaging": {
+      market: "Municipal governments are investing in digital twins and AI-assisted planning tools requiring up-to-date versioned geospatial data. Applications range from zoning compliance monitoring to traffic modeling to infrastructure maintenance. Carbon accounting and sustainability reporting requirements of major cities are also creating demand for versioned land use and tree canopy data. Buyer processes are governmental — long procurement cycles and conservative technology adoption — but the market is growing steadily.",
+      feasibility: "Urban planning data combines GeoTIFF aerial imagery with LiDAR and CityGML 3D building models. GeoTIFF and LiDAR are accessible for Kastoria; CityGML is a more specialized format requiring a dedicated connector. The before/after versioning use case — tracking urban change for planning compliance and impact assessment — maps directly to Kastoria's model. The main challenge is integrating with GIS platforms like Esri ArcGIS and QGIS, which are standard tools in urban planning workflows.",
+      volume: "City-scale aerial survey programs produce 10–50TB per coverage cycle at high resolution. Annual or biennial re-surveys for change detection create steady archive growth. LiDAR coverage of a major metropolitan area adds another 5–20TB per survey cycle. The aggregate multi-year archive for a major city engaged in active urban monitoring grows to hundreds of terabytes over a decade, with all historical states needing to be retained for planning dispute resolution."
+    }
+  }
+};
+
+// ── DEEP DIVE UI ──────────────────────────────────────────
+function ddInit() {
+  const sectorSelect = document.getElementById('dd-sector');
+  SECTORS.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.name;
+    opt.textContent = s.name;
+    sectorSelect.appendChild(opt);
+  });
+}
+
+function ddUpdateSubsectors() {
+  const sectorName = document.getElementById('dd-sector').value;
+  const subSelect = document.getElementById('dd-subsector');
+  const ratingBtns = document.querySelectorAll('.dd-rating-btn');
+
+  subSelect.innerHTML = '<option value="">— Select a subsector —</option>';
+  document.getElementById('dd-result').style.display = 'none';
+  ratingBtns.forEach(b => { b.disabled = true; b.classList.remove('active'); });
+
+  if (!sectorName) { subSelect.disabled = true; return; }
+
+  const sector = SECTORS.find(s => s.name === sectorName);
+  sector.subsectors.forEach(sub => {
+    const opt = document.createElement('option');
+    opt.value = sub.name;
+    opt.textContent = sub.name;
+    subSelect.appendChild(opt);
+  });
+  subSelect.disabled = false;
+}
+
+function ddUpdateRatings() {
+  const subsectorName = document.getElementById('dd-subsector').value;
+  const ratingBtns = document.querySelectorAll('.dd-rating-btn');
+  document.getElementById('dd-result').style.display = 'none';
+  ratingBtns.forEach(b => b.classList.remove('active'));
+  ratingBtns.forEach(b => b.disabled = !subsectorName);
+}
+
+function ddShowResult(key) {
+  const sectorName = document.getElementById('dd-sector').value;
+  const subsectorName = document.getElementById('dd-subsector').value;
+  if (!sectorName || !subsectorName) return;
+
+  const sector = SECTORS.find(s => s.name === sectorName);
+  const sub = sector.subsectors.find(s => s.name === subsectorName);
+  const labels = { market: 'Market Value / Margin', feasibility: 'Product Feasibility', volume: 'Data Volume' };
+  const darkColors = { market: 'var(--amber)', feasibility: 'var(--teal)', volume: 'var(--slate)' };
+  const lightColors = { market: '#E7E38E', feasibility: '#81BFB7', volume: '#ED6A5A' };
+  const isLight = document.body.classList.contains('light');
+  const colors = isLight ? lightColors : darkColors;
+
+  document.querySelectorAll('.dd-rating-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.dd-rating-btn[data-key="${key}"]`).classList.add('active');
+
+  document.getElementById('dd-result-path').innerHTML =
+    `<strong>${sectorName}</strong> &nbsp;/&nbsp; ${subsectorName} &nbsp;/&nbsp; <span style="color:${colors[key]}">${labels[key]}</span>`;
+
+  const score = sub.ratings[key];
+  let pips = '';
+  for (let i = 1; i <= 5; i++) {
+    pips += `<div style="width:10px;height:10px;background:${i <= score ? colors[key] : 'var(--border)'};display:inline-block;margin-right:3px;"></div>`;
+  }
+  document.getElementById('dd-result-score').innerHTML = pips + `<span style="margin-left:0.6rem;color:${colors[key]};font-weight:500;">${score} / 5</span>`;
+
+  const text = DEEP_DIVE[sectorName]?.[subsectorName]?.[key];
+  document.getElementById('dd-result-text').textContent = text || 'No detail available for this combination.';
+  document.getElementById('dd-result').style.display = 'block';
+}
+
+ddInit();
+renderSectors();
+
+// ── VIEW SWITCHING ────────────────────────────────────────
+function showView(view) {
+  // strategic content = everything in #app except #empirical-page
+  const strategicContent = document.getElementById('strategic-content');
+  const empirical = document.getElementById('empirical-page');
+  const btnS = document.getElementById('nav-strategic');
+  const btnE = document.getElementById('nav-empirical');
+  if (view === 'empirical') {
+    strategicContent.style.display = 'none';
+    empirical.style.display = 'block';
+    btnS.classList.remove('active');
+    btnE.classList.add('active');
+    if (!empirical._rendered) { renderEmpirical(); empirical._rendered = true; }
+  } else {
+    empirical.style.display = 'none';
+    strategicContent.style.display = 'block';
+    btnS.classList.add('active');
+    btnE.classList.remove('active');
+  }
+}
+
+// ── EMPIRICAL DATA ────────────────────────────────────────
+const EMP_DATA = [
+  {
+    name: "Healthcare",
+    val25: "$7.5B", val26: "$9.4B", cagr: "~25%",
+    source: "Mordor Intelligence, Grand View Research — AI in Medical Imaging market, 2025",
+    subsectors: [
+      { name: "Radiology / Medical Imaging", val25: "$1.65B",  val26: "$2.07B",  cagr: "~25%" },
+      { name: "Pathology",                   val25: "$1.46B",  val26: "$1.62B",  cagr: "~13%" },
+      { name: "Ophthalmology",               val25: "$0.4B",   val26: "$0.5B",   cagr: "~22%" },
+      { name: "Dermatology",                 val25: "$0.3B",   val26: "$0.4B",   cagr: "~18%" },
+      { name: "Cardiology Imaging",          val25: "$1.2B",   val26: "$1.5B",   cagr: "~24%" },
+    ]
+  },
+  {
+    name: "Public Sector & Defense",
+    val25: "$15.4B", val26: "$17.2B", cagr: "~7%",
+    source: "Fortune Business Insights — Seismic & Geospatial Services; Research Nester — Inspection Drones",
+    subsectors: [
+      { name: "Satellite Imagery & Intelligence", val25: "$5.8B",  val26: "$6.6B",  cagr: "~10%" },
+      { name: "Drone Surveillance",               val25: "$7.1B",  val26: "$8.4B",  cagr: "~19%" },
+      { name: "Municipal Infrastructure Scanning",val25: "$1.2B",  val26: "$1.4B",  cagr: "~12%" },
+      { name: "Geospatial / Terrain Mapping",     val25: "$0.8B",  val26: "$0.9B",  cagr: "~11%" },
+      { name: "Border Security",                  val25: "$0.5B",  val26: "$0.6B",  cagr: "~9%"  },
+    ]
+  },
+  {
+    name: "Food Service & Supply Chain",
+    val25: "$4.1B", val26: "$4.8B", cagr: "~17%",
+    source: "MarketsandMarkets — AI in Food & Beverage; Grand View Research — Machine Vision in Food",
+    subsectors: [
+      { name: "Meat & Poultry Processing",   val25: "$1.2B",  val26: "$1.4B",  cagr: "~17%" },
+      { name: "Fresh Produce QA",            val25: "$0.9B",  val26: "$1.1B",  cagr: "~18%" },
+      { name: "Packaged Goods Inspection",   val25: "$1.5B",  val26: "$1.7B",  cagr: "~15%" },
+      { name: "Cold Chain Monitoring",       val25: "$0.5B",  val26: "$0.6B",  cagr: "~16%" },
+    ]
+  },
+  {
+    name: "Agriculture",
+    val25: "$13.0B", val26: "$14.7B", cagr: "~13%",
+    source: "Grand View Research — Precision Farming; GMI — AI in Agriculture, 2025",
+    subsectors: [
+      { name: "Precision Farming (Multispectral Drone Imagery)", val25: "$4.1B",  val26: "$4.6B",  cagr: "~13%" },
+      { name: "Crop Yield Analysis",                             val25: "$3.5B",  val26: "$4.0B",  cagr: "~15%" },
+      { name: "Livestock Monitoring",                            val25: "$2.8B",  val26: "$3.2B",  cagr: "~13%" },
+      { name: "Soil & Land Survey",                              val25: "$2.6B",  val26: "$2.9B",  cagr: "~11%" },
+    ]
+  },
+  {
+    name: "Energy — Renewables",
+    val25: "$5.2B", val26: "$6.1B", cagr: "~16%",
+    source: "Custom Market Insights — Drone Wind Turbine Inspection; DataInsights — Drone Solar Inspection",
+    subsectors: [
+      { name: "Solar Farm Inspection",                   val25: "$1.9B",  val26: "$2.1B",  cagr: "~13%" },
+      { name: "Wind Turbine Stress Testing",             val25: "$3.3B",  val26: "$3.7B",  cagr: "~12%" },
+      { name: "Hydroelectric Infrastructure Monitoring", val25: "$0.4B",  val26: "$0.45B", cagr: "~9%"  },
+    ]
+  },
+  {
+    name: "Energy — Grid Infrastructure",
+    val25: "$3.8B", val26: "$4.4B", cagr: "~15%",
+    source: "Strategic Revenue Insights — Power Inspection Drone; MarketsandMarkets — Drone Inspection & Monitoring",
+    subsectors: [
+      { name: "Power Line Inspection",         val25: "$2.3B",  val26: "$2.8B",  cagr: "~19%" },
+      { name: "Substation Visual Compliance",  val25: "$1.1B",  val26: "$1.2B",  cagr: "~10%" },
+      { name: "Nuclear Facility Auditing",     val25: "$0.4B",  val26: "$0.45B", cagr: "~8%"  },
+    ]
+  },
+  {
+    name: "Oil & Gas",
+    val25: "$19.3B", val26: "$21.0B", cagr: "~9%",
+    source: "Fortune Business Insights — Seismic Services; Coherent Market Insights — Seismic Data Processing Software",
+    subsectors: [
+      { name: "Seismic Imaging & Geological Survey", val25: "$9.6B",  val26: "$10.2B", cagr: "~7%"  },
+      { name: "Pipeline Inspection",                 val25: "$6.2B",  val26: "$6.9B",  cagr: "~11%" },
+      { name: "Offshore Rig Monitoring",             val25: "$3.5B",  val26: "$3.9B",  cagr: "~10%" },
+    ]
+  },
+  {
+    name: "Manufacturing & Logistics",
+    val25: "$11.6B", val26: "$13.5B", cagr: "~17%",
+    source: "MarketsandMarkets — Drone Inspection & Monitoring; Mordor Intelligence — Industrial Vision",
+    subsectors: [
+      { name: "Semiconductor Fabrication (AOI)",    val25: "$3.8B",  val26: "$4.5B",  cagr: "~18%" },
+      { name: "Automotive Assembly Inspection",     val25: "$2.9B",  val26: "$3.4B",  cagr: "~17%" },
+      { name: "Aerospace Component QA",             val25: "$2.2B",  val26: "$2.6B",  cagr: "~16%" },
+      { name: "Warehouse & Fulfillment Vision",     val25: "$2.7B",  val26: "$3.0B",  cagr: "~12%" },
+    ]
+  },
+  {
+    name: "Pharmaceutical Manufacturing",
+    val25: "$3.2B", val26: "$3.8B", cagr: "~19%",
+    source: "MarketsandMarkets — AI in Pathology / Pharma QA; Grand View Research — AI in Drug Manufacturing",
+    subsectors: [
+      { name: "Drug Production Line Inspection", val25: "$1.4B",  val26: "$1.7B",  cagr: "~21%" },
+      { name: "Packaging Compliance Imaging",    val25: "$1.0B",  val26: "$1.2B",  cagr: "~18%" },
+      { name: "Clinical Trial Visual Data",      val25: "$0.8B",  val26: "$0.95B", cagr: "~17%" },
+    ]
+  },
+  {
+    name: "Insurance (Property & Casualty)",
+    val25: "$4.6B", val26: "$5.4B", cagr: "~18%",
+    source: "MarketsandMarkets — Drone Inspection; various P&C InsurTech reports, 2025",
+    subsectors: [
+      { name: "Drone-Based Property Damage Assessment", val25: "$1.9B",  val26: "$2.3B",  cagr: "~20%" },
+      { name: "Satellite Imagery for Catastrophe Modeling", val25: "$1.8B",  val26: "$2.1B",  cagr: "~16%" },
+      { name: "Fraud Detection Visual Datasets",        val25: "$0.9B",  val26: "$1.0B",  cagr: "~14%" },
+    ]
+  },
+  {
+    name: "Autonomous Vehicles",
+    val25: "$34.7B", val26: "$39.3B", cagr: "~13%",
+    source: "Grand View Research — Autonomous Vehicle Market; Grand View Research — AI Training Dataset Market",
+    subsectors: [
+      { name: "Self-Driving Training Data Management", val25: "$3.2B",  val26: "$4.0B",  cagr: "~24%" },
+      { name: "LiDAR & Radar Dataset Versioning",      val25: "$2.5B",  val26: "$3.1B",  cagr: "~22%" },
+      { name: "Fleet Dashcam Data Archiving",          val25: "$1.8B",  val26: "$2.1B",  cagr: "~17%" },
+    ]
+  },
+  {
+    name: "Retail & E-commerce",
+    val25: "$5.8B", val26: "$6.6B", cagr: "~14%",
+    source: "Mordor Intelligence — Retail AI; MarketsandMarkets — Computer Vision in Retail, 2025",
+    subsectors: [
+      { name: "Shelf Monitoring & Inventory Vision", val25: "$2.4B",  val26: "$2.8B",  cagr: "~15%" },
+      { name: "Loss Prevention Computer Vision",     val25: "$1.9B",  val26: "$2.1B",  cagr: "~12%" },
+      { name: "Product Imagery QA",                 val25: "$1.5B",  val26: "$1.7B",  cagr: "~13%" },
+    ]
+  },
+  {
+    name: "Geospatial / Mapping",
+    val25: "$9.8B", val26: "$10.9B", cagr: "~11%",
+    source: "Various: Mordor Intelligence, Business Research Company — Geospatial Analytics Market, 2025",
+    subsectors: [
+      { name: "Commercial Mapping (HERE, Esri)",    val25: "$4.5B",  val26: "$5.0B",  cagr: "~11%" },
+      { name: "Government Geological Surveys",      val25: "$3.2B",  val26: "$3.5B",  cagr: "~9%"  },
+      { name: "Urban Planning & Smart City Imaging",val25: "$2.1B",  val26: "$2.4B",  cagr: "~14%" },
+    ]
+  },
+];
+
+function renderEmpirical() {
+  const main = document.getElementById('emp-main');
+  main.innerHTML = '';
+  EMP_DATA.forEach((sector, si) => {
+    const el = document.createElement('div');
+    el.className = 'emp-sector';
+    el.innerHTML = `
+      <div class="emp-sector-header" onclick="toggleEmpSector(${si})">
+        <div class="emp-sector-name">${sector.name}</div>
+        <div class="emp-sector-total">
+          <div class="emp-val-block">
+            <div class="emp-val-label">2025–26</div>
+            <div class="emp-val-num">${sector.val25}</div>
+          </div>
+          <div class="emp-val-block">
+            <div class="emp-val-label">2026–27 est.</div>
+            <div class="emp-val-num y2">${sector.val26}</div>
+          </div>
+          <div class="emp-cagr">${sector.cagr} CAGR</div>
+        </div>
+        <div class="emp-chevron">▶</div>
+      </div>
+      <div class="emp-subsectors">
+        <div class="emp-col-headers">
+          <div>Subsector</div>
+          <div style="text-align:right">2025–26</div>
+          <div style="text-align:right">2026–27 est.</div>
+          <div style="text-align:right">CAGR</div>
+        </div>
+        ${sector.subsectors.map(sub => `
+          <div class="emp-subsector-row">
+            <div class="emp-sub-name">${sub.name}</div>
+            <div class="emp-sub-val">${sub.val25}</div>
+            <div class="emp-sub-val y2">${sub.val26}</div>
+            <div class="emp-sub-cagr">${sub.cagr}</div>
+          </div>
+        `).join('')}
+        <div class="emp-source">Source: ${sector.source}</div>
+      </div>
+    `;
+    main.appendChild(el);
+  });
+}
+
+function toggleEmpSector(i) {
+  const sectors = document.querySelectorAll('#emp-main .emp-sector');
+  sectors[i].classList.toggle('open');
+}
+
+
+</script>
+</body>
+</html>
